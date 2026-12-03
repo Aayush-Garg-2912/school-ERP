@@ -449,28 +449,39 @@ const updateSchool = async (req, res) => {
 const toggleSchoolStatus = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid school ID" });
+    }
+
     const school = await School.findById(id);
     if (!school) {
       return res.status(404).json({ success: false, message: "School not found" });
     }
 
-    school.isActive =
-      typeof req.body.isActive === "boolean" ? req.body.isActive : !school.isActive;
-    await school.save();
+    const body = req.body || {};
+    const currentActive = school.isActive !== false;
+    const nextActive =
+      typeof body.isActive === "boolean" ? body.isActive : !currentActive;
+
+    const updated = await School.findByIdAndUpdate(
+      id,
+      { $set: { isActive: nextActive } },
+      { new: true }
+    );
 
     return res.status(200).json({
       success: true,
-      message: `School '${school.name}' is now ${school.isActive ? "Active" : "Suspended"}`,
+      message: `School '${updated.name}' is now ${updated.isActive ? "Active" : "Suspended"}`,
       data: {
-        isActive: school.isActive,
-        schoolId: school._id,
+        isActive: updated.isActive,
+        schoolId: updated._id,
       },
     });
   } catch (error) {
     console.error("Toggle School Status Error:", error);
     return res.status(500).json({
       success: false,
-      message: "Failed to update school status",
+      message: error.message || "Failed to update school status",
     });
   }
 };
@@ -482,7 +493,7 @@ const toggleSchoolStatus = async (req, res) => {
 const updateSchoolFeatures = async (req, res) => {
   try {
     const { id } = req.params;
-    const { features, preset, copyFromSchoolId, planName } = req.body;
+    const { features, preset, copyFromSchoolId, planName } = req.body || {};
 
     const school = await School.findById(id);
     if (!school) {
@@ -561,7 +572,7 @@ const updateSchoolFeatures = async (req, res) => {
 const toggleSingleSchoolFeature = async (req, res) => {
   try {
     const { id } = req.params;
-    const { featureKey, subFeatureKey, enabled } = req.body;
+    const { featureKey, subFeatureKey, enabled } = req.body || {};
 
     if (!featureKey) {
       return res.status(400).json({

@@ -149,11 +149,18 @@ export default function SuperAdminPortalPage() {
   // Toggle School Active / Suspended
   const handleToggleSchoolStatus = async (schoolRecord) => {
     try {
+      const nextActive = !(schoolRecord.isActive !== false);
       const { data } = await api.patch(
-        `/super-admin/schools/${schoolRecord._id}/status`
+        `/super-admin/schools/${schoolRecord._id}/status`,
+        { isActive: nextActive }
       );
       if (data.success) {
         message.success(data.message);
+        setSchools((prev) =>
+          prev.map((s) =>
+            s._id === schoolRecord._id ? { ...s, isActive: data.data.isActive } : s
+          )
+        );
         fetchAllData();
       }
     } catch (err) {
