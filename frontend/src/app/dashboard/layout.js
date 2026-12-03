@@ -15,6 +15,7 @@ import {
   Form,
   Input,
   message,
+  Result,
 } from "antd";
 import {
   DashboardOutlined,
@@ -40,12 +41,14 @@ import {
   CarOutlined,
   KeyOutlined,
   CloudUploadOutlined,
+  CrownOutlined,
 } from "@ant-design/icons";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import NotificationBell from "@/components/NotificationBell";
 import api from "@/lib/api";
+import { getRequiredFeatureForPath } from "@/config/features";
 
 const { Header, Sider, Content } = Layout;
 const { Text, Title } = Typography;
@@ -55,7 +58,7 @@ export default function DashboardLayout({ children }) {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [changePasswordLoading, setChangePasswordLoading] = useState(false);
   const [passwordForm] = Form.useForm();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout, isFeatureEnabled } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -106,8 +109,23 @@ export default function DashboardLayout({ children }) {
 
   const role = user.role;
 
-  // Build role-tailored navigation menu
+  // Build role-tailored & feature-gated navigation menu
   const getMenuItems = () => {
+    if (role === "super_admin") {
+      return [
+        {
+          key: "/dashboard/super-admin",
+          icon: <CrownOutlined style={{ color: "#faad14" }} />,
+          label: <Link href="/dashboard/super-admin">Schools & Feature Control</Link>,
+        },
+        {
+          key: "/dashboard",
+          icon: <DashboardOutlined />,
+          label: <Link href="/dashboard">Platform Overview</Link>,
+        },
+      ];
+    }
+
     const items = [
       {
         key: "/dashboard",
@@ -117,240 +135,308 @@ export default function DashboardLayout({ children }) {
     ];
 
     if (["chairman", "principal", "admin"].includes(role)) {
-      items.push(
-        {
+      const academicChildren = [
+        isFeatureEnabled("academics", "academicYears") && {
+          key: "/dashboard/academic-years",
+          label: <Link href="/dashboard/academic-years">Academic Sessions</Link>,
+        },
+        isFeatureEnabled("academics", "classesSections") && {
+          key: "/dashboard/classes",
+          label: <Link href="/dashboard/classes">Classes & Sections</Link>,
+        },
+        isFeatureEnabled("academics", "subjects") && {
+          key: "/dashboard/subjects",
+          label: <Link href="/dashboard/subjects">Subjects Master</Link>,
+        },
+        isFeatureEnabled("academics", "timetable") && {
+          key: "/dashboard/timetable",
+          label: <Link href="/dashboard/timetable">Timetable Schedule</Link>,
+        },
+      ].filter(Boolean);
+
+      if (academicChildren.length > 0) {
+        items.push({
           key: "academics-sub",
           icon: <BookOutlined />,
           label: "Academics",
-          children: [
-            {
-              key: "/dashboard/academic-years",
-              label: <Link href="/dashboard/academic-years">Academic Sessions</Link>,
-            },
-            {
-              key: "/dashboard/classes",
-              label: <Link href="/dashboard/classes">Classes & Sections</Link>,
-            },
-            {
-              key: "/dashboard/subjects",
-              label: <Link href="/dashboard/subjects">Subjects Master</Link>,
-            },
-            {
-              key: "/dashboard/timetable",
-              label: <Link href="/dashboard/timetable">Timetable Schedule</Link>,
-            },
-          ],
+          children: academicChildren,
+        });
+      }
+
+      const peopleChildren = [
+        isFeatureEnabled("students") && {
+          key: "/dashboard/students",
+          icon: <UserOutlined />,
+          label: <Link href="/dashboard/students">Students</Link>,
         },
-        {
+        isFeatureEnabled("teachers", "teacherManagement") && {
+          key: "/dashboard/teachers",
+          icon: <IdcardOutlined />,
+          label: <Link href="/dashboard/teachers">Teachers & Faculty</Link>,
+        },
+        isFeatureEnabled("teachers", "staffManagement") && {
+          key: "/dashboard/staff",
+          icon: <SolutionOutlined />,
+          label: <Link href="/dashboard/staff">Staff & Accounts</Link>,
+        },
+        isFeatureEnabled("parents", "parentDirectory") && {
+          key: "/dashboard/parents",
+          icon: <TeamOutlined />,
+          label: <Link href="/dashboard/parents">Parents</Link>,
+        },
+      ].filter(Boolean);
+
+      if (peopleChildren.length > 0) {
+        items.push({
           key: "people-sub",
           icon: <TeamOutlined />,
           label: "People Directory",
-          children: [
-            {
-              key: "/dashboard/students",
-              icon: <UserOutlined />,
-              label: <Link href="/dashboard/students">Students</Link>,
-            },
-            {
-              key: "/dashboard/teachers",
-              icon: <IdcardOutlined />,
-              label: <Link href="/dashboard/teachers">Teachers & Faculty</Link>,
-            },
-            {
-              key: "/dashboard/staff",
-              icon: <SolutionOutlined />,
-              label: <Link href="/dashboard/staff">Staff & Accounts</Link>,
-            },
-            {
-              key: "/dashboard/parents",
-              icon: <TeamOutlined />,
-              label: <Link href="/dashboard/parents">Parents</Link>,
-            },
-          ],
-        },
-        {
+          children: peopleChildren,
+        });
+      }
+
+      if (isFeatureEnabled("attendance")) {
+        items.push({
           key: "/dashboard/attendance",
           icon: <CheckSquareOutlined />,
           label: <Link href="/dashboard/attendance">Attendance</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("exams")) {
+        items.push({
           key: "/dashboard/exams",
           icon: <CalendarOutlined />,
           label: <Link href="/dashboard/exams">Exams & Results</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("fees")) {
+        items.push({
           key: "/dashboard/fees",
           icon: <DollarOutlined />,
           label: <Link href="/dashboard/fees">Fee Management</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("transport")) {
+        items.push({
           key: "/dashboard/transport",
           icon: <CarOutlined />,
           label: <Link href="/dashboard/transport">Transport Services</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("leaves")) {
+        items.push({
           key: "/dashboard/leaves",
           icon: <ScheduleOutlined />,
           label: <Link href="/dashboard/leaves">Leave Requests</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("notices", "noticeBoard")) {
+        items.push({
           key: "/dashboard/notices",
           icon: <NotificationOutlined />,
           label: <Link href="/dashboard/notices">Notice Board</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("whatsapp")) {
+        items.push({
           key: "/dashboard/whatsapp",
           icon: <WhatsAppOutlined style={{ color: "#25D366" }} />,
           label: <Link href="/dashboard/whatsapp">WhatsApp Broadcasts</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("reports")) {
+        items.push({
           key: "/dashboard/reports",
           icon: <LineChartOutlined />,
           label: <Link href="/dashboard/reports">Analytics & Reports</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("bulkImport")) {
+        items.push({
           key: "/dashboard/import",
           icon: <CloudUploadOutlined />,
           label: <Link href="/dashboard/import">Data Import Center</Link>,
-        }
-      );
+        });
+      }
     } else if (role === "accountant") {
-      items.push(
-        {
+      if (isFeatureEnabled("fees")) {
+        items.push({
           key: "/dashboard/fees",
           icon: <DollarOutlined />,
           label: <Link href="/dashboard/fees">Fee Structures & Dues</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("fees", "paymentHistory")) {
+        items.push({
           key: "/dashboard/fees/payments",
           icon: <FileTextOutlined />,
           label: <Link href="/dashboard/fees/payments">Payment Receipts</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("transport")) {
+        items.push({
           key: "/dashboard/transport",
           icon: <CarOutlined />,
           label: <Link href="/dashboard/transport">Transport Allocations</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("students")) {
+        items.push({
           key: "/dashboard/students",
           icon: <UserOutlined />,
           label: <Link href="/dashboard/students">Student Directory</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("whatsapp")) {
+        items.push({
           key: "/dashboard/whatsapp",
           icon: <WhatsAppOutlined style={{ color: "#25D366" }} />,
           label: <Link href="/dashboard/whatsapp">WhatsApp & Reminders</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("reports")) {
+        items.push({
           key: "/dashboard/reports",
           icon: <LineChartOutlined />,
           label: <Link href="/dashboard/reports">Financial Reports</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("notices", "noticeBoard")) {
+        items.push({
           key: "/dashboard/notices",
           icon: <NotificationOutlined />,
           label: <Link href="/dashboard/notices">Notice Board</Link>,
-        }
-      );
+        });
+      }
     } else if (role === "teacher") {
-      items.push(
-        {
+      if (isFeatureEnabled("students")) {
+        items.push({
           key: "/dashboard/students",
           icon: <UserOutlined />,
           label: <Link href="/dashboard/students">Student Directory</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("attendance")) {
+        items.push({
           key: "/dashboard/attendance",
           icon: <CheckSquareOutlined />,
           label: <Link href="/dashboard/attendance">Mark Attendance</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("exams", "marksEntry")) {
+        items.push({
           key: "/dashboard/results",
           icon: <CalendarOutlined />,
           label: <Link href="/dashboard/results">Enter Exam Marks</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("academics", "timetable")) {
+        items.push({
           key: "/dashboard/timetable",
           icon: <ScheduleOutlined />,
           label: <Link href="/dashboard/timetable">My Timetable</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("leaves", "applyLeave")) {
+        items.push({
           key: "/dashboard/leaves",
           icon: <FileTextOutlined />,
           label: <Link href="/dashboard/leaves">Apply For Leave</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("whatsapp")) {
+        items.push({
           key: "/dashboard/whatsapp",
           icon: <WhatsAppOutlined style={{ color: "#25D366" }} />,
           label: <Link href="/dashboard/whatsapp">WhatsApp Messages</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("notices", "noticeBoard")) {
+        items.push({
           key: "/dashboard/notices",
           icon: <NotificationOutlined />,
           label: <Link href="/dashboard/notices">School Notices</Link>,
-        }
-      );
+        });
+      }
     } else if (role === "parent") {
-      items.push(
-        {
+      if (isFeatureEnabled("parents", "multiChildMonitor")) {
+        items.push({
           key: "/dashboard/my-children",
           icon: <UserOutlined />,
           label: <Link href="/dashboard/my-children">My Children</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("transport", "selfServiceTransport")) {
+        items.push({
           key: "/dashboard/transport",
           icon: <CarOutlined />,
           label: <Link href="/dashboard/transport">Bus & Transport</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("attendance", "studentParentView")) {
+        items.push({
           key: "/dashboard/attendance",
           icon: <CheckSquareOutlined />,
           label: <Link href="/dashboard/attendance">Attendance Monitor</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("fees")) {
+        items.push({
           key: "/dashboard/fees",
           icon: <DollarOutlined />,
           label: <Link href="/dashboard/fees">Child Fee Dues</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("exams", "reportCards")) {
+        items.push({
           key: "/dashboard/results",
           icon: <CalendarOutlined />,
           label: <Link href="/dashboard/results">Report Cards</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("notices", "noticeBoard")) {
+        items.push({
           key: "/dashboard/notices",
           icon: <NotificationOutlined />,
           label: <Link href="/dashboard/notices">School Notices</Link>,
-        }
-      );
+        });
+      }
     } else if (role === "student") {
-      items.push(
-        {
+      if (isFeatureEnabled("transport", "selfServiceTransport")) {
+        items.push({
           key: "/dashboard/transport",
           icon: <CarOutlined />,
           label: <Link href="/dashboard/transport">My School Bus</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("attendance", "studentParentView")) {
+        items.push({
           key: "/dashboard/attendance",
           icon: <CheckSquareOutlined />,
           label: <Link href="/dashboard/attendance">My Attendance</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("academics", "timetable")) {
+        items.push({
           key: "/dashboard/timetable",
           icon: <ScheduleOutlined />,
           label: <Link href="/dashboard/timetable">Class Schedule</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("exams")) {
+        items.push({
           key: "/dashboard/results",
           icon: <CalendarOutlined />,
           label: <Link href="/dashboard/results">Exam Results</Link>,
-        },
-        {
+        });
+      }
+      if (isFeatureEnabled("notices", "noticeBoard")) {
+        items.push({
           key: "/dashboard/notices",
           icon: <NotificationOutlined />,
           label: <Link href="/dashboard/notices">Notice Board</Link>,
-        }
-      );
+        });
+      }
     }
 
     return items;
@@ -392,6 +478,7 @@ export default function DashboardLayout({ children }) {
   };
 
   const roleColorMap = {
+    super_admin: "gold",
     chairman: "purple",
     principal: "geekblue",
     admin: "blue",
@@ -400,6 +487,12 @@ export default function DashboardLayout({ children }) {
     parent: "orange",
     student: "magenta",
   };
+
+  const requiredFeat = getRequiredFeatureForPath(pathname);
+  const isRouteBlockedByFeature =
+    role !== "super_admin" &&
+    requiredFeat &&
+    !isFeatureEnabled(requiredFeat.feature, requiredFeat.subFeature);
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -442,13 +535,17 @@ export default function DashboardLayout({ children }) {
                   overflow: "hidden",
                 }}
               >
-                {user.school?.name || "School ERP"}
+                {role === "super_admin" ? "Super Admin ERP" : user.school?.name || "School ERP"}
               </Title>
-              {user.school?.code && (
+              {role === "super_admin" ? (
+                <Text style={{ color: "#fbbf24", fontSize: 11 }}>
+                  PLATFORM CONSOLE
+                </Text>
+              ) : user.school?.code ? (
                 <Text style={{ color: "#9ca3af", fontSize: 11 }}>
                   CODE: {user.school.code}
                 </Text>
-              )}
+              ) : null}
             </div>
           )}
         </div>
@@ -484,13 +581,21 @@ export default function DashboardLayout({ children }) {
           />
 
           <Space size="middle" align="center">
-            {user.school?.name && (
-              <Tag color="blue" style={{ fontSize: 13, padding: "2px 10px", borderRadius: 12 }}>
-                {user.school.name}
+            {role === "super_admin" ? (
+              <Tag color="gold" icon={<CrownOutlined />} style={{ fontSize: 13, padding: "2px 10px", borderRadius: 12, fontWeight: 600 }}>
+                SUPER ADMIN CONSOLE
               </Tag>
+            ) : (
+              user.school?.name && (
+                <Tag color="blue" style={{ fontSize: 13, padding: "2px 10px", borderRadius: 12 }}>
+                  {user.school.name}
+                </Tag>
+              )
             )}
 
-            <NotificationBell />
+            {role !== "super_admin" && isFeatureEnabled("notices", "inAppNotifications") && (
+              <NotificationBell />
+            )}
 
             <Dropdown menu={userMenu} placement="bottomRight">
               <Space
@@ -535,7 +640,20 @@ export default function DashboardLayout({ children }) {
             minHeight: 280,
           }}
         >
-          {children}
+          {isRouteBlockedByFeature ? (
+            <Result
+              status="403"
+              title="Module Disabled For Your School"
+              subTitle="This feature or sub-feature has been turned off for your institution by the Platform Super Admin. Contact your administrator if you need access."
+              extra={
+                <Link href="/dashboard">
+                  <Button type="primary">Return to Dashboard</Button>
+                </Link>
+              }
+            />
+          ) : (
+            children
+          )}
         </Content>
       </Layout>
 

@@ -2,6 +2,7 @@ const dotenv = require("dotenv");
 const connectDB = require("../config/db");
 const seedPermissions = require("./permissions.seed");
 const seedRoles = require("./roles.seed");
+const ensureSuperAdmin = require("../utils/ensureSuperAdmin");
 
 dotenv.config();
 
@@ -11,6 +12,7 @@ const runSeed = async () => {
 
     await seedPermissions();
     await seedRoles();
+    await ensureSuperAdmin();
 
     console.log("Database seeding completed successfully");
 

@@ -569,6 +569,7 @@ function ParentAttendanceView({ user }) {
 // 2. TEACHER / ADMIN ATTENDANCE MARKING COMPONENT
 // ==========================================
 function AdminTeacherAttendanceView({ user }) {
+  const { isFeatureEnabled } = useAuth();
   const [activeTab, setActiveTab] = useState("marking");
 
   // Selection Filters
@@ -593,9 +594,10 @@ function AdminTeacherAttendanceView({ user }) {
     return "Assigned Class Teacher";
   };
 
-  // Strict: only the assigned class teacher of this section can mark/submit attendance
+  // Strict: only the assigned class teacher of this section can mark/submit attendance (AND feature enabled)
   const isClassTeacher =
     user?.role === "teacher" &&
+    isFeatureEnabled("attendance", "markAttendance") &&
     Boolean(
       teacherId &&
       classTeacherId &&
@@ -1232,7 +1234,7 @@ function AdminTeacherAttendanceView({ user }) {
                 </div>
               ),
             },
-            {
+            isFeatureEnabled("attendance", "attendanceHistory") && {
               key: "history",
               label: (
                 <span>
@@ -1277,7 +1279,7 @@ function AdminTeacherAttendanceView({ user }) {
                 </div>
               ),
             },
-          ]}
+          ].filter(Boolean)}
         />
       </Card>
     </div>

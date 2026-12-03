@@ -1,8 +1,9 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
+import { checkFeatureEnabled } from "@/config/features";
 
 const AuthContext = createContext(null);
 
@@ -132,6 +133,40 @@ export const AuthProvider = ({ children }) => {
     return roles.includes(user.role);
   };
 
+  const isFeatureEnabled = useCallback(
+    (featureKey, subFeatureKey = null) =>
+      checkFeatureEnabled(user, featureKey, subFeatureKey),
+    [user]
+  );
+
+  const refreshProfile = useCallback(async () => {
+    try {
+      const { data } = await api.get("/auth/me");
+      if (data.success && data.data?.user) {
+        const freshUser = {
+          id: data.data.user._id,
+          name: data.data.user.name,
+          email: data.data.user.email,
+          username: data.data.user.username,
+          phone: data.data.user.phone,
+          role: data.data.user.role?.name || data.data.user.role,
+          permissions:
+            data.data.user.role?.permissions?.map((p) => p.name) || [],
+          school: data.data.user.school,
+          teacher: data.data.user.teacher,
+          student: data.data.user.student,
+          parent: data.data.user.parent,
+        };
+        setUser(freshUser);
+        localStorage.setItem("erp_user", JSON.stringify(freshUser));
+        return freshUser;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -142,6 +177,8 @@ export const AuthProvider = ({ children }) => {
         registerChairman,
         logout,
         hasRole,
+        isFeatureEnabled,
+        refreshProfile,
       }}
     >
       {children}

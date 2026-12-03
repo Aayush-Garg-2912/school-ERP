@@ -10,6 +10,8 @@ const {
   generateRefreshToken,
   verifyRefreshToken,
 } = require("../utils/jwt");
+const { normalizeSchoolFeatures, getDefaultSchoolFeatures } = require("../config/features");
+const ensureSuperAdmin = require("../utils/ensureSuperAdmin");
 
 const hashToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
@@ -22,18 +24,32 @@ const issueTokens = async (user) => {
   return { accessToken, refreshToken };
 };
 
-const publicUser = (user) => ({
-  id: user._id,
-  name: user.name,
-  email: user.email,
-  username: user.username,
-  phone: user.phone,
-  role: user.role?.name || user.role,
-  school: user.school,
-  teacher: user.teacher,
-  student: user.student,
-  parent: user.parent,
-});
+const publicUser = (user) => {
+  let schoolData = user.school;
+  if (schoolData && typeof schoolData === "object") {
+    schoolData = {
+      _id: schoolData._id,
+      id: schoolData._id,
+      name: schoolData.name,
+      code: schoolData.code,
+      isActive: schoolData.isActive !== false,
+      planName: schoolData.planName || "Enterprise (All Features)",
+      features: normalizeSchoolFeatures(schoolData.features),
+    };
+  }
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    username: user.username,
+    phone: user.phone,
+    role: user.role?.name || user.role,
+    school: schoolData || null,
+    teacher: user.teacher,
+    student: user.student,
+    parent: user.parent,
+  };
+};
 
 const registerChairman = async (data) => {
   const { name, email, password, schoolName, schoolCode, phone, address } = data;
@@ -62,6 +78,7 @@ const registerChairman = async (data) => {
     code,
     phone,
     address,
+    features: getDefaultSchoolFeatures(true),
   });
 
   try {
@@ -77,7 +94,15 @@ const registerChairman = async (data) => {
     const tokens = await issueTokens(chairman);
     return {
       ...tokens,
-      school: { id: school._id, name: school.name, code: school.code },
+      school: {
+        id: school._id,
+        _id: school._id,
+        name: school.name,
+        code: school.code,
+        isActive: school.isActive,
+        planName: school.planName,
+        features: normalizeSchoolFeatures(school.features),
+      },
       chairman: {
         id: chairman._id,
         name: chairman.name,
@@ -102,6 +127,12 @@ const loginUser = async (identifier, password) => {
   const cleanId = String(identifier).trim().toLowerCase();
   const rawDigits = cleanId.replace(/[^0-9]/g, "");
 
+  // Ensure default super_admin exists if someone attempts to sign in as superadmin
+  const defaultSuperEmail = (process.env.SUPER_ADMIN_EMAIL || "superadmin@erp.com").trim().toLowerCase();
+  if (cleanId === defaultSuperEmail || cleanId === "superadmin") {
+    await ensureSuperAdmin();
+  }
+
   // 1. Check User model directly by email, username, or phone
   let user = await User.findOne({
     $or: [
@@ -113,7 +144,7 @@ const loginUser = async (identifier, password) => {
   })
     .select("+password +refreshTokenHash")
     .populate("role", "name permissions")
-    .populate("school", "name code");
+    .populate("school", "name code isActive features planName");
 
   // 2. If not found, check if identifier matches a Student's admission number or phone
   if (!user) {
@@ -130,7 +161,7 @@ const loginUser = async (identifier, password) => {
       user = await User.findById(userDocId)
         .select("+password +refreshTokenHash")
         .populate("role", "name permissions")
-        .populate("school", "name code");
+        .populate("school", "name code isActive features planName");
     }
   }
 
@@ -149,7 +180,7 @@ const loginUser = async (identifier, password) => {
       user = await User.findById(userDocId)
         .select("+password +refreshTokenHash")
         .populate("role", "name permissions")
-        .populate("school", "name code");
+        .populate("school", "name code isActive features planName");
     }
   }
 
@@ -159,6 +190,11 @@ const loginUser = async (identifier, password) => {
 
   if (!user.isActive) {
     throw new Error("Your account has been deactivated");
+  }
+
+  const roleName = user.role?.name || user.role;
+  if (roleName !== "super_admin" && user.school && user.school.isActive === false) {
+    throw new Error("This school has been suspended by the Super Admin. Please contact support.");
   }
 
   user.lastLogin = new Date();
@@ -201,7 +237,7 @@ const refreshUser = async (token) => {
   const user = await User.findById(decoded.userId)
     .select("+refreshTokenHash")
     .populate("role", "name permissions")
-    .populate("school", "name code");
+    .populate("school", "name code isActive features planName");
 
   if (
     !user ||

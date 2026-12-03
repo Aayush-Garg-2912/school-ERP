@@ -14,8 +14,10 @@ const { protect } = require("../middleware/auth.middleware");
 const {
   allowPermissions,
 } = require("../middleware/permissionMiddleware");
+const { requireFeature } = require("../middleware/featureMiddleware");
 
 const router = express.Router();
+router.use(protect, requireFeature("exams", "examSchedule"));
 
 router.post(
   "/",

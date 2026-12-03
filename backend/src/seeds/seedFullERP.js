@@ -32,6 +32,7 @@ const Leave = require("../models/Leave");
 
 const seedPermissions = require("./permissions.seed");
 const seedRoles = require("./roles.seed");
+const ensureSuperAdmin = require("../utils/ensureSuperAdmin");
 
 // Names dataset for realistic generation
 const FIRST_NAMES_MALE = [
@@ -66,6 +67,7 @@ async function runSeed() {
   console.log("Seeding Permissions & Roles...");
   await seedPermissions();
   await seedRoles();
+  await ensureSuperAdmin();
 
   const roles = await Role.find();
   const roleMap = {};

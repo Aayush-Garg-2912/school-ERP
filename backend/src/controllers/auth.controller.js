@@ -1,4 +1,5 @@
 const authService = require("../services/auth.service");
+const { normalizeSchoolFeatures } = require("../config/features");
 
 const registerChairman = async (req, res) => {
   try {
@@ -80,8 +81,13 @@ const logout = async (req, res) => {
   return res.json({ success: true, message: "Logged out successfully" });
 };
 
-const getMe = async (req, res) =>
-  res.json({ success: true, data: { user: req.user } });
+const getMe = async (req, res) => {
+  const userObj = req.user.toObject ? req.user.toObject() : { ...req.user };
+  if (userObj.school && typeof userObj.school === "object") {
+    userObj.school.features = normalizeSchoolFeatures(userObj.school.features);
+  }
+  return res.json({ success: true, data: { user: userObj } });
+};
 
 const chairmanDashboard = async (req, res) =>
   res.json({

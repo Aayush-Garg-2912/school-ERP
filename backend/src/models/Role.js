@@ -7,6 +7,7 @@ const roleSchema = new mongoose.Schema(
       required: true,
       unique: true,
       enum: [
+        "super_admin",
         "chairman",
         "principal",
         "admin",

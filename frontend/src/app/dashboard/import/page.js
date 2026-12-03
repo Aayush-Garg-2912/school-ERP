@@ -1304,7 +1304,7 @@ function ImportEntityView({ config }) {
 // MAIN DATA IMPORT CENTER COMPONENT
 // ==========================================
 export default function ImportCenterPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, isFeatureEnabled } = useAuth();
   const [activeTab, setActiveTab] = useState("students");
 
   if (loading) {
@@ -1316,7 +1316,7 @@ export default function ImportCenterPage() {
   }
 
   // Access control: only executive admin roles
-  const allowedRoles = ["chairman", "principal", "admin"];
+  const allowedRoles = ["chairman", "principal", "admin", "super_admin"];
   if (!allowedRoles.includes(user?.role)) {
     return (
       <Card style={{ margin: "20px auto", maxWidth: 600, textAlign: "center", borderRadius: 12 }}>
@@ -1331,7 +1331,7 @@ export default function ImportCenterPage() {
   }
 
   const tabItems = [
-    {
+    isFeatureEnabled("bulkImport", "importStudents") && {
       key: "students",
       label: (
         <span>
@@ -1340,7 +1340,7 @@ export default function ImportCenterPage() {
       ),
       children: <ImportEntityView config={ENTITY_CONFIGS.students} />,
     },
-    {
+    isFeatureEnabled("bulkImport", "importTeachers") && {
       key: "teachers",
       label: (
         <span>
@@ -1349,7 +1349,7 @@ export default function ImportCenterPage() {
       ),
       children: <ImportEntityView config={ENTITY_CONFIGS.teachers} />,
     },
-    {
+    isFeatureEnabled("bulkImport", "importAcademics") && {
       key: "classesSections",
       label: (
         <span>
@@ -1358,7 +1358,7 @@ export default function ImportCenterPage() {
       ),
       children: <ImportEntityView config={ENTITY_CONFIGS.classesSections} />,
     },
-    {
+    isFeatureEnabled("bulkImport", "importAcademics") && {
       key: "subjects",
       label: (
         <span>
@@ -1367,7 +1367,7 @@ export default function ImportCenterPage() {
       ),
       children: <ImportEntityView config={ENTITY_CONFIGS.subjects} />,
     },
-    {
+    isFeatureEnabled("bulkImport", "importTransport") && {
       key: "transport",
       label: (
         <span>
@@ -1376,7 +1376,11 @@ export default function ImportCenterPage() {
       ),
       children: <ImportEntityView config={ENTITY_CONFIGS.transport} />,
     },
-  ];
+  ].filter(Boolean);
+
+  const effectiveActiveTab = tabItems.some((t) => t.key === activeTab)
+    ? activeTab
+    : tabItems[0]?.key;
 
   return (
     <div style={{ maxWidth: 1350, margin: "0 auto", paddingBottom: 40 }}>
@@ -1405,13 +1409,22 @@ export default function ImportCenterPage() {
       </div>
 
       {/* Main Tabs */}
-      <Tabs
-        activeKey={activeTab}
-        onChange={setActiveTab}
-        type="card"
-        items={tabItems}
-        size="large"
-      />
+      {tabItems.length === 0 ? (
+        <Alert
+          type="warning"
+          showIcon
+          message="All Import Sub-Features Disabled"
+          description="Every import sub-module has been disabled for your school by the Super Admin."
+        />
+      ) : (
+        <Tabs
+          activeKey={effectiveActiveTab}
+          onChange={setActiveTab}
+          type="card"
+          items={tabItems}
+          size="large"
+        />
+      )}
     </div>
   );
 }

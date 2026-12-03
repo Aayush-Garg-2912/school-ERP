@@ -14,12 +14,14 @@ const { protect } = require("../middleware/auth.middleware");
 const {
   allowPermissions,
 } = require("../middleware/permissionMiddleware");
+const { requireFeature } = require("../middleware/featureMiddleware");
 
 const router = express.Router();
 
 router.post(
   "/",
   protect,
+  requireFeature("exams", "marksEntry"),
   allowPermissions("result:create"),
   enterResult
 );
@@ -27,6 +29,7 @@ router.post(
 router.put(
   "/:id",
   protect,
+  requireFeature("exams", "marksEntry"),
   allowPermissions("result:update"),
   updateResult
 );
@@ -34,6 +37,7 @@ router.put(
 router.patch(
   "/exam/:examId/publish",
   protect,
+  requireFeature("exams", "marksEntry"),
   allowPermissions("result:publish"),
   publishResults
 );
@@ -41,6 +45,7 @@ router.patch(
 router.get(
   "/student/:studentId/exam/:examId",
   protect,
+  requireFeature("exams"),
   allowPermissions("result:view"),
   getStudentResult
 );
@@ -48,12 +53,14 @@ router.get(
 router.get(
   "/exam/:examId",
   protect,
+  requireFeature("exams"),
   allowPermissions("result:view"),
   getExamResults
 );
 router.get(
   "/report-card/:studentId/:examId",
   protect,
+  requireFeature("exams", "reportCards"),
   allowPermissions("result:view"),
   getReportCard
 );

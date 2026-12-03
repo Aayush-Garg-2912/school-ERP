@@ -5,7 +5,8 @@ const userSchema = new mongoose.Schema(
     school: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "School",
-      required: true,
+      required: false,
+      default: null,
     },
 
     name: {

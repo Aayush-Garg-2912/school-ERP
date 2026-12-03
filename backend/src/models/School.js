@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { getDefaultSchoolFeatures } = require("../config/features");
 
 const schoolSchema = new mongoose.Schema(
   {
@@ -45,6 +46,28 @@ const schoolSchema = new mongoose.Schema(
     currentAcademicYear: {
       type: String,
       default: "2026-27",
+    },
+
+    planName: {
+      type: String,
+      trim: true,
+      default: "Enterprise (All Features)",
+    },
+
+    maxStudents: {
+      type: Number,
+      default: 5000,
+    },
+
+    notes: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    features: {
+      type: mongoose.Schema.Types.Mixed,
+      default: () => getDefaultSchoolFeatures(true),
     },
 
     isActive: {

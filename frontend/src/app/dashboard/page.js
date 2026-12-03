@@ -32,11 +32,12 @@ import {
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
+import SuperAdminPortalPage from "@/app/dashboard/super-admin/page";
 
 const { Title, Text, Paragraph } = Typography;
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, isFeatureEnabled } = useAuth();
   const [summary, setSummary] = useState(null);
   const [notices, setNotices] = useState([]);
   const [studentStats, setStudentStats] = useState(null);
@@ -44,13 +45,21 @@ export default function DashboardPage() {
 
   useEffect(() => {
     const fetchDashboardData = async () => {
+      if (user?.role === "super_admin") {
+        setLoading(false);
+        return;
+      }
+
       try {
         setLoading(true);
 
         // Fetch reports summary for management & staff roles
-        if (["chairman", "principal", "admin", "accountant", "teacher"].includes(user?.role)) {
-          const { data: reportData } = await api.get("/reports/summary");
-          if (reportData.success) {
+        if (
+          ["chairman", "principal", "admin", "accountant", "teacher"].includes(user?.role) &&
+          isFeatureEnabled("reports", "dashboardSummary")
+        ) {
+          const { data: reportData } = await api.get("/reports/summary").catch(() => ({ data: { success: false } }));
+          if (reportData?.success) {
             setSummary(reportData.data);
           }
         }
@@ -58,8 +67,10 @@ export default function DashboardPage() {
         // Fetch student data if student
         if (user?.role === "student") {
           const [attRes, stuRes] = await Promise.all([
-            api.get("/attendance").catch(() => ({ data: { success: false } })),
-            user?.student
+            isFeatureEnabled("attendance", "studentParentView")
+              ? api.get("/attendance").catch(() => ({ data: { success: false } }))
+              : Promise.resolve({ data: { success: false } }),
+            user?.student && isFeatureEnabled("students")
               ? api.get(`/students/${typeof user.student === "object" ? user.student._id : user.student}`).catch(() => ({ data: { success: false } }))
               : Promise.resolve({ data: { success: false } }),
           ]);
@@ -82,9 +93,11 @@ export default function DashboardPage() {
         }
 
         // Fetch notices
-        const { data: noticeData } = await api.get("/notices");
-        if (noticeData.success) {
-          setNotices(noticeData.data?.notices?.slice(0, 5) || []);
+        if (isFeatureEnabled("notices", "noticeBoard")) {
+          const { data: noticeData } = await api.get("/notices").catch(() => ({ data: { success: false } }));
+          if (noticeData?.success) {
+            setNotices(noticeData.data?.notices?.slice(0, 5) || []);
+          }
         }
       } catch (err) {
         console.error("Dashboard data fetch error:", err);
@@ -96,9 +109,13 @@ export default function DashboardPage() {
     if (user) {
       fetchDashboardData();
     }
-  }, [user]);
+  }, [user, isFeatureEnabled]);
 
   const role = user?.role;
+
+  if (role === "super_admin") {
+    return <SuperAdminPortalPage />;
+  }
 
   return (
     <div>
@@ -139,30 +156,38 @@ export default function DashboardPage() {
             <Space wrap>
               {["chairman", "principal", "admin"].includes(role) && (
                 <>
-                  <Link href="/dashboard/students">
-                    <Button type="primary" ghost icon={<PlusOutlined />}>
-                      Admissions
-                    </Button>
-                  </Link>
-                  <Link href="/dashboard/attendance">
-                    <Button style={{ background: "#fff", color: "#1677ff" }}>
-                      Attendance
-                    </Button>
-                  </Link>
+                  {isFeatureEnabled("students", "admissions") && (
+                    <Link href="/dashboard/students">
+                      <Button type="primary" ghost icon={<PlusOutlined />}>
+                        Admissions
+                      </Button>
+                    </Link>
+                  )}
+                  {isFeatureEnabled("attendance") && (
+                    <Link href="/dashboard/attendance">
+                      <Button style={{ background: "#fff", color: "#1677ff" }}>
+                        Attendance
+                      </Button>
+                    </Link>
+                  )}
                 </>
               )}
               {role === "student" && (
                 <>
-                  <Link href="/dashboard/attendance">
-                    <Button style={{ background: "#fff", color: "#1677ff" }}>
-                      My Attendance
-                    </Button>
-                  </Link>
-                  <Link href="/dashboard/results">
-                    <Button type="primary" ghost>
-                      Report Card
-                    </Button>
-                  </Link>
+                  {isFeatureEnabled("attendance", "studentParentView") && (
+                    <Link href="/dashboard/attendance">
+                      <Button style={{ background: "#fff", color: "#1677ff" }}>
+                        My Attendance
+                      </Button>
+                    </Link>
+                  )}
+                  {isFeatureEnabled("exams", "reportCards") && (
+                    <Link href="/dashboard/results">
+                      <Button type="primary" ghost>
+                        Report Card
+                      </Button>
+                    </Link>
+                  )}
                 </>
               )}
             </Space>
@@ -496,7 +521,7 @@ export default function DashboardPage() {
                     </>
                   )}
 
-                  {["teacher", "accountant"].includes(role) && (
+                  {["teacher", "accountant"].includes(role) && isFeatureEnabled("students") && (
                     <Col xs={24} sm={12}>
                       <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
                         <Link href="/dashboard/students">
@@ -515,41 +540,45 @@ export default function DashboardPage() {
                     </Col>
                   )}
 
-                  <Col xs={24} sm={12}>
-                    <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
-                      <Link href="/dashboard/attendance">
-                        <Space style={{ display: "flex", justifyContent: "space-between" }}>
-                          <div>
-                            <Text strong>Daily Attendance</Text>
-                            <br />
-                            <Text type="secondary" style={{ fontSize: 12 }}>
-                              Track class attendance and percentages
-                            </Text>
-                          </div>
-                          <ArrowRightOutlined style={{ color: "#1677ff" }} />
-                        </Space>
-                      </Link>
-                    </Card>
-                  </Col>
+                  {isFeatureEnabled("attendance") && (
+                    <Col xs={24} sm={12}>
+                      <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
+                        <Link href="/dashboard/attendance">
+                          <Space style={{ display: "flex", justifyContent: "space-between" }}>
+                            <div>
+                              <Text strong>Daily Attendance</Text>
+                              <br />
+                              <Text type="secondary" style={{ fontSize: 12 }}>
+                                Track class attendance and percentages
+                              </Text>
+                            </div>
+                            <ArrowRightOutlined style={{ color: "#1677ff" }} />
+                          </Space>
+                        </Link>
+                      </Card>
+                    </Col>
+                  )}
 
-                  <Col xs={24} sm={12}>
-                    <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
-                      <Link href="/dashboard/results">
-                        <Space style={{ display: "flex", justifyContent: "space-between" }}>
-                          <div>
-                            <Text strong>Examinations & Results</Text>
-                            <br />
-                            <Text type="secondary" style={{ fontSize: 12 }}>
-                              Schedules, marks entry, and report cards
-                            </Text>
-                          </div>
-                          <ArrowRightOutlined style={{ color: "#1677ff" }} />
-                        </Space>
-                      </Link>
-                    </Card>
-                  </Col>
+                  {isFeatureEnabled("exams") && (
+                    <Col xs={24} sm={12}>
+                      <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
+                        <Link href="/dashboard/results">
+                          <Space style={{ display: "flex", justifyContent: "space-between" }}>
+                            <div>
+                              <Text strong>Examinations & Results</Text>
+                              <br />
+                              <Text type="secondary" style={{ fontSize: 12 }}>
+                                Schedules, marks entry, and report cards
+                              </Text>
+                            </div>
+                            <ArrowRightOutlined style={{ color: "#1677ff" }} />
+                          </Space>
+                        </Link>
+                      </Card>
+                    </Col>
+                  )}
 
-                  {["chairman", "principal", "admin", "accountant"].includes(role) && (
+                  {["chairman", "principal", "admin", "accountant"].includes(role) && isFeatureEnabled("fees") && (
                     <Col xs={24} sm={12}>
                       <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
                         <Link href="/dashboard/fees">
@@ -568,24 +597,26 @@ export default function DashboardPage() {
                     </Col>
                   )}
 
-                  <Col xs={24} sm={12}>
-                    <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
-                      <Link href="/dashboard/timetable">
-                        <Space style={{ display: "flex", justifyContent: "space-between" }}>
-                          <div>
-                            <Text strong>Timetable Schedule</Text>
-                            <br />
-                            <Text type="secondary" style={{ fontSize: 12 }}>
-                              Period slots and clash-proof schedules
-                            </Text>
-                          </div>
-                          <ArrowRightOutlined style={{ color: "#1677ff" }} />
-                        </Space>
-                      </Link>
-                    </Card>
-                  </Col>
+                  {isFeatureEnabled("academics", "timetable") && (
+                    <Col xs={24} sm={12}>
+                      <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
+                        <Link href="/dashboard/timetable">
+                          <Space style={{ display: "flex", justifyContent: "space-between" }}>
+                            <div>
+                              <Text strong>Timetable Schedule</Text>
+                              <br />
+                              <Text type="secondary" style={{ fontSize: 12 }}>
+                                Period slots and clash-proof schedules
+                              </Text>
+                            </div>
+                            <ArrowRightOutlined style={{ color: "#1677ff" }} />
+                          </Space>
+                        </Link>
+                      </Card>
+                    </Col>
+                  )}
 
-                  {["chairman", "principal", "admin", "teacher", "accountant"].includes(role) && (
+                  {["chairman", "principal", "admin", "teacher", "accountant"].includes(role) && isFeatureEnabled("whatsapp") && (
                     <Col xs={24} sm={12}>
                       <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
                         <Link href="/dashboard/whatsapp">

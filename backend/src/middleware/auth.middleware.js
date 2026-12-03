@@ -1,5 +1,6 @@
 const { verifyAccessToken } = require("../utils/jwt");
 const User = require("../models/User");
+const { normalizeSchoolFeatures } = require("../config/features");
 
 const protect = async (req, res, next) => {
   try {
@@ -48,7 +49,7 @@ const protect = async (req, res, next) => {
           select: "name module action",
         },
       })
-      .populate("school", "name code")
+      .populate("school", "name code isActive features planName")
       .populate("teacher")
       .populate("student")
       .populate("parent");
@@ -68,16 +69,32 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // 4. Validate school context
-    if (
-      decoded.schoolId &&
-      (!user.school ||
-        String(decoded.schoolId) !== String(user.school._id))
-    ) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid token context",
-      });
+    const roleName = user.role?.name || user.role;
+
+    // 4. Validate school context (Super Admin has no single school binding)
+    if (roleName !== "super_admin") {
+      if (
+        decoded.schoolId &&
+        (!user.school ||
+          String(decoded.schoolId) !== String(user.school._id))
+      ) {
+        return res.status(401).json({
+          success: false,
+          message: "Invalid token context",
+        });
+      }
+
+      if (user.school && user.school.isActive === false) {
+        return res.status(403).json({
+          success: false,
+          code: "SCHOOL_SUSPENDED",
+          message: "Your school account has been suspended by the Super Admin.",
+        });
+      }
+    }
+
+    if (user.school) {
+      user.school.features = normalizeSchoolFeatures(user.school.features);
     }
 
     // 5. Attach authenticated user

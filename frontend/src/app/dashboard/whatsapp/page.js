@@ -82,7 +82,7 @@ const TEMPLATES = {
 };
 
 export default function WhatsAppPage() {
-  const { user } = useAuth();
+  const { user, isFeatureEnabled } = useAuth();
   const [activeTab, setActiveTab] = useState("compose");
 
   // Stats & Dependencies
@@ -209,7 +209,7 @@ export default function WhatsAppPage() {
   }, []);
 
   useEffect(() => {
-    if (activeTab === "birthdays") fetchBirthdays();
+    if (activeTab === "birthdays" && isFeatureEnabled("whatsapp", "birthdayEngine")) fetchBirthdays();
     if (activeTab === "logs") fetchLogs(logPage);
   }, [activeTab]);
 
@@ -495,6 +495,7 @@ export default function WhatsAppPage() {
       <Card style={{ borderRadius: 12 }}>
         <Tabs activeKey={activeTab} onChange={setActiveTab} size="large">
           {/* TAB 1: COMPOSE & BROADCAST */}
+          {isFeatureEnabled("whatsapp", "customBroadcast") && (
           <Tabs.TabPane
             tab={
               <span>
@@ -795,8 +796,10 @@ export default function WhatsAppPage() {
               </Col>
             </Row>
           </Tabs.TabPane>
+          )}
 
           {/* TAB 2: AUTOMATED BIRTHDAY ENGINE */}
+          {isFeatureEnabled("whatsapp", "birthdayEngine") && (
           <Tabs.TabPane
             tab={
               <span>
@@ -926,8 +929,10 @@ export default function WhatsAppPage() {
               </Row>
             )}
           </Tabs.TabPane>
+          )}
 
           {/* TAB 3: FEE REMINDERS & AUTOMATED RECEIPTS */}
+          {isFeatureEnabled("whatsapp", "dueReminders") && (
           <Tabs.TabPane
             tab={
               <span>
@@ -1000,6 +1005,7 @@ export default function WhatsAppPage() {
               </div>
             </Card>
           </Tabs.TabPane>
+          )}
 
           {/* TAB 4: MESSAGE DELIVERY LOGS */}
           <Tabs.TabPane

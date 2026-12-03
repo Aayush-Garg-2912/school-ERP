@@ -10,7 +10,7 @@ const allowPermissions = (...requiredPermissions) => {
     const roleName = req.user.role.name || req.user.role;
 
     // Super-administrative roles bypass specific permission checks
-    if (["chairman", "principal", "admin"].includes(roleName)) {
+    if (["super_admin", "chairman", "principal", "admin"].includes(roleName)) {
       return next();
     }
 

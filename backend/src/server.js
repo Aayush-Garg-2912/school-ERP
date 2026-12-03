@@ -5,9 +5,11 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const connectDB = require("./config/db");
+const ensureSuperAdmin = require("./utils/ensureSuperAdmin");
 require("./models/Permission");
 const routes = {
   auth: require("./routes/auth.routes"),
+  superAdmin: require("./routes/superAdmin.routes"),
   chairman: require("./routes/chairman.routes"),
   school: require("./routes/school.routes"),
   academicYears: require("./routes/academicYear.routes"),
@@ -85,6 +87,7 @@ app.get("/health", (req, res) =>
 );
 const registerRoutes = (prefix = "") => {
   app.use(`${prefix}/auth`, routes.auth);
+  app.use(`${prefix}/super-admin`, routes.superAdmin);
   app.use(`${prefix}/chairman`, routes.chairman);
   app.use(`${prefix}/school`, routes.school);
   app.use(`${prefix}/academic-years`, routes.academicYears);
@@ -146,6 +149,7 @@ app.use((err, req, res, next) => {
 });
 const start = async () => {
   await connectDB();
+  await ensureSuperAdmin();
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 };
 if (require.main === module)

@@ -83,7 +83,7 @@ const getGuardianName = (guardian) => {
 };
 
 export default function StudentsPage() {
-  const { user } = useAuth();
+  const { user, isFeatureEnabled } = useAuth();
   const canManage = ["chairman", "principal", "admin"].includes(user?.role);
 
   const [students, setStudents] = useState([]);
@@ -1175,21 +1175,25 @@ export default function StudentsPage() {
               </Button>
               {canManage && (
                 <>
-                  <Button
-                    icon={<RiseOutlined />}
-                    onClick={handleOpenPromoteModal}
-                    style={{ borderColor: "#10b981", color: "#047857", fontWeight: 600 }}
-                  >
-                    Promote Students
-                  </Button>
-                  <Button
-                    type="primary"
-                    icon={<UserAddOutlined />}
-                    onClick={handleOpenAdmitModal}
-                    style={{ background: "#1677ff" }}
-                  >
-                    Admit Student
-                  </Button>
+                  {isFeatureEnabled("students", "promotions") && (
+                    <Button
+                      icon={<RiseOutlined />}
+                      onClick={handleOpenPromoteModal}
+                      style={{ borderColor: "#10b981", color: "#047857", fontWeight: 600 }}
+                    >
+                      Promote Students
+                    </Button>
+                  )}
+                  {isFeatureEnabled("students", "admissions") && (
+                    <Button
+                      type="primary"
+                      icon={<UserAddOutlined />}
+                      onClick={handleOpenAdmitModal}
+                      style={{ background: "#1677ff" }}
+                    >
+                      Admit Student
+                    </Button>
+                  )}
                 </>
               )}
             </Space>

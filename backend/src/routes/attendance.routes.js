@@ -11,6 +11,7 @@ const {
 const { protect } = require("../middleware/auth.middleware");
 const { allowRoles } = require("../middleware/roleMiddleware");
 const { allowPermissions } = require("../middleware/permissionMiddleware");
+const { requireFeature } = require("../middleware/featureMiddleware");
 
 const router = express.Router();
 
@@ -18,6 +19,7 @@ const router = express.Router();
 router.post(
   "/",
   protect,
+  requireFeature("attendance", "markAttendance"),
   allowRoles("teacher"),
   allowPermissions("attendance:create"),
   markAttendance
@@ -26,6 +28,7 @@ router.post(
 router.get(
   "/",
   protect,
+  requireFeature("attendance"),
   allowPermissions("attendance:view"),
   getAttendance
 );
@@ -33,12 +36,14 @@ router.get(
 router.get(
   "/my-child/:studentId",
   protect,
+  requireFeature("attendance", "studentParentView"),
   getMyChildAttendance
 );
 
 router.put(
   "/:id",
   protect,
+  requireFeature("attendance", "markAttendance"),
   allowRoles("teacher"),
   allowPermissions("attendance:update"),
   updateAttendance
@@ -47,6 +52,7 @@ router.put(
 router.delete(
   "/:id",
   protect,
+  requireFeature("attendance", "markAttendance"),
   allowRoles("teacher"),
   allowPermissions("attendance:delete"),
   deleteAttendance

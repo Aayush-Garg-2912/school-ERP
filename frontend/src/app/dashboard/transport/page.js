@@ -58,9 +58,11 @@ const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
 
 export default function TransportPage() {
-  const { user } = useAuth();
+  const { user, isFeatureEnabled } = useAuth();
   const role = user?.role;
   const isSelfService = role === "student" || role === "parent";
+  const canManageFleet = isFeatureEnabled("transport", "fleetManagement");
+  const canAssignBus = isFeatureEnabled("transport", "studentBusAssignment");
 
   // Data states
   const [loading, setLoading] = useState(true);
@@ -959,22 +961,26 @@ export default function TransportPage() {
           <Button icon={<ReloadOutlined />} onClick={fetchTransportData} loading={loading}>
             Refresh
           </Button>
-          <Button
-            type="primary"
-            icon={<SwapOutlined />}
-            style={{ backgroundColor: "#1677ff" }}
-            onClick={() => handleOpenAssignModal()}
-          >
-            Assign Bus to Student
-          </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            style={{ backgroundColor: "#059669" }}
-            onClick={() => handleOpenVehicleModal()}
-          >
-            Add New Vehicle / Bus
-          </Button>
+          {canAssignBus && (
+            <Button
+              type="primary"
+              icon={<SwapOutlined />}
+              style={{ backgroundColor: "#1677ff" }}
+              onClick={() => handleOpenAssignModal()}
+            >
+              Assign Bus to Student
+            </Button>
+          )}
+          {canManageFleet && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              style={{ backgroundColor: "#059669" }}
+              onClick={() => handleOpenVehicleModal()}
+            >
+              Add New Vehicle / Bus
+            </Button>
+          )}
         </Space>
       </div>
 

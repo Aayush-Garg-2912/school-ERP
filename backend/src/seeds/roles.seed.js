@@ -3,6 +3,10 @@ const Permission = require("../models/Permission");
 
 const roles = [
   {
+    name: "super_admin",
+    description: "Platform-wide Super Admin with access to all schools and feature controls",
+  },
+  {
     name: "chairman",
     description: "Full control over the school",
   },
@@ -39,6 +43,10 @@ const seedRoles = async () => {
     let permissions = [];
 
     switch (roleData.name) {
+      case "super_admin":
+        permissions = allPermissions.map((permission) => permission._id);
+        break;
+
       case "chairman":
         permissions = allPermissions.map((permission) => permission._id);
         break;

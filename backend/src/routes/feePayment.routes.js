@@ -12,12 +12,14 @@ const { protect } = require("../middleware/auth.middleware");
 const {
   allowPermissions,
 } = require("../middleware/permissionMiddleware");
+const { requireFeature } = require("../middleware/featureMiddleware");
 
 const router = express.Router();
 
 router.post(
   "/",
   protect,
+  requireFeature("fees", "feeCollection"),
   allowPermissions("feePayment:create"),
   createFeePayment
 );
@@ -25,6 +27,7 @@ router.post(
 router.get(
   "/",
   protect,
+  requireFeature("fees", "paymentHistory"),
   allowPermissions("feePayment:view"),
   getFeePayments
 );
@@ -32,6 +35,7 @@ router.get(
 router.post(
   "/:id/refund",
   protect,
+  requireFeature("fees", "paymentHistory"),
   allowPermissions("fee:refund"),
   refundFeePayment
 );
@@ -39,6 +43,7 @@ router.post(
 router.delete(
   "/:id",
   protect,
+  requireFeature("fees", "paymentHistory"),
   allowPermissions("fee:refund"),
   refundFeePayment
 );
@@ -46,6 +51,7 @@ router.delete(
 router.get(
   "/:id",
   protect,
+  requireFeature("fees", "paymentHistory"),
   allowPermissions("feePayment:view"),
   getFeePaymentById
 );

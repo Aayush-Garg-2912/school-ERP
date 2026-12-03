@@ -17,8 +17,10 @@ const {
 } = require(
   "../middleware/permissionMiddleware"
 );
+const { requireFeature } = require("../middleware/featureMiddleware");
 
 const router = express.Router();
+router.use(protect, requireFeature("notices", "inAppNotifications"));
 
 router.get(
   "/",

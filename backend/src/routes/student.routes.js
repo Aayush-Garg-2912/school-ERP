@@ -16,12 +16,14 @@ const { protect } = require("../middleware/auth.middleware");
 const {
   allowPermissions,
 } = require("../middleware/permissionMiddleware");
+const { requireFeature } = require("../middleware/featureMiddleware");
 
 const router = express.Router();
 
 router.post(
   "/",
   protect,
+  requireFeature("students", "admissions"),
   allowPermissions("student:create"),
   createStudent
 );
@@ -29,6 +31,7 @@ router.post(
 router.post(
   "/promote",
   protect,
+  requireFeature("students", "promotions"),
   allowPermissions("student:update"),
   promoteStudents
 );
@@ -36,6 +39,7 @@ router.post(
 router.get(
   "/",
   protect,
+  requireFeature("students"),
   allowPermissions("student:view"),
   getStudents
 );
@@ -43,6 +47,7 @@ router.get(
 router.get(
   "/next-admission-number",
   protect,
+  requireFeature("students", "admissions"),
   allowPermissions("student:view"),
   getNextAdmissionNumber
 );
@@ -50,6 +55,7 @@ router.get(
 router.get(
   "/next-roll-number",
   protect,
+  requireFeature("students", "admissions"),
   allowPermissions("student:view"),
   getNextRollNumber
 );
@@ -57,6 +63,7 @@ router.get(
 router.get(
   "/:id",
   protect,
+  requireFeature("students"),
   allowPermissions("student:view"),
   getStudentById
 );
@@ -64,6 +71,7 @@ router.get(
 router.put(
   "/:id",
   protect,
+  requireFeature("students"),
   allowPermissions("student:update"),
   updateStudent
 );
@@ -71,6 +79,7 @@ router.put(
 router.delete(
   "/:id",
   protect,
+  requireFeature("students"),
   allowPermissions("student:delete"),
   deleteStudent
 );
