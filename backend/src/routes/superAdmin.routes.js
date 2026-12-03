@@ -10,6 +10,7 @@ const {
   updateSchoolFeatures,
   toggleSingleSchoolFeature,
   resetSchoolUserPassword,
+  createSchoolUser,
 } = require("../controllers/superAdmin.controller");
 const { protect } = require("../middleware/auth.middleware");
 const { allowRoles } = require("../middleware/roleMiddleware");
@@ -33,6 +34,12 @@ router.patch(
   "/schools/:id/features/toggle",
   ...superAdminOnly,
   toggleSingleSchoolFeature
+);
+
+router.post(
+  "/schools/:id/users",
+  ...superAdminOnly,
+  createSchoolUser
 );
 
 router.post(

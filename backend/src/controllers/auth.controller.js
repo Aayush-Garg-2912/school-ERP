@@ -3,11 +3,18 @@ const { normalizeSchoolFeatures } = require("../config/features");
 
 const registerChairman = async (req, res) => {
   try {
+    const roleName = req.user?.role?.name || req.user?.role;
+    if (roleName !== "super_admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Only the Platform Super Admin can create a school account.",
+      });
+    }
     return res
       .status(201)
       .json({
         success: true,
-        message: "Chairman registered successfully",
+        message: "School & Chairman created successfully",
         data: await authService.registerChairman(req.body),
       });
   } catch (e) {

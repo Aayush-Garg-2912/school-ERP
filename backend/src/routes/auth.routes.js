@@ -13,7 +13,12 @@ const { protect } = require("../middleware/auth.middleware");
 const { allowRoles } = require("../middleware/roleMiddleware");
 const { allowPermissions } = require("../middleware/permissionMiddleware");
 const router = express.Router();
-router.post("/register-chairman", registerChairman);
+router.post(
+  "/register-chairman",
+  protect,
+  allowRoles("super_admin"),
+  registerChairman
+);
 router.post("/login", login);
 router.post("/refresh", refresh);
 router.put("/change-password", protect, changePassword);

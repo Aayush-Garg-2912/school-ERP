@@ -94,6 +94,9 @@ export default function SuperAdminPortalPage() {
   const [resetUserModal, setResetUserModal] = useState(null);
   const [resetPasswordVal, setResetPasswordVal] = useState("");
   const [resettingPwd, setResettingPwd] = useState(false);
+  const [showCreateUserBox, setShowCreateUserBox] = useState(false);
+  const [creatingSchoolUser, setCreatingSchoolUser] = useState(false);
+  const [createSchoolUserForm] = Form.useForm();
 
   const fetchAllData = async () => {
     setLoading(true);
@@ -398,6 +401,30 @@ export default function SuperAdminPortalPage() {
       message.error(err.response?.data?.message || "Failed to reset password");
     } finally {
       setResettingPwd(false);
+    }
+  };
+
+  const handleCreateSchoolUserSubmit = async (values) => {
+    if (!schoolDetails?.school?._id) return;
+    setCreatingSchoolUser(true);
+    try {
+      const { data } = await api.post(
+        `/super-admin/schools/${schoolDetails.school._id}/users`,
+        values
+      );
+      if (data.success) {
+        message.success(data.message);
+        setShowCreateUserBox(false);
+        createSchoolUserForm.resetFields();
+        // Reload school details
+        const res = await api.get(`/super-admin/schools/${schoolDetails.school._id}`);
+        if (res.data?.success) setSchoolDetails(res.data.data);
+        fetchAllData();
+      }
+    } catch (err) {
+      message.error(err.response?.data?.message || "Failed to create account");
+    } finally {
+      setCreatingSchoolUser(false);
     }
   };
 
@@ -1400,9 +1427,11 @@ export default function SuperAdminPortalPage() {
         onCancel={() => {
           setDetailsModalOpen(false);
           setResetUserModal(null);
+          setShowCreateUserBox(false);
+          createSchoolUserForm.resetFields();
         }}
         footer={null}
-        width={780}
+        width={820}
       >
         {detailsLoading ? (
           <div style={{ textAlign: "center", padding: 40 }}>
@@ -1428,7 +1457,96 @@ export default function SuperAdminPortalPage() {
               </Col>
             </Row>
 
-            <Title level={5}>Key School Accounts (Click Key to Reset Password)</Title>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <Title level={5} style={{ margin: 0 }}>
+                School Accounts (Super Admin Exclusive Provisioning)
+              </Title>
+              <Button
+                type="primary"
+                size="small"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  createSchoolUserForm.resetFields();
+                  createSchoolUserForm.setFieldsValue({ role: "admin" });
+                  setShowCreateUserBox(!showCreateUserBox);
+                }}
+              >
+                {showCreateUserBox ? "Close Form" : "Create School Account"}
+              </Button>
+            </div>
+
+            {showCreateUserBox && (
+              <Card
+                size="small"
+                style={{ marginBottom: 16, background: "#f0f7ff", borderColor: "#bae0ff" }}
+                title={`Create New Login Account for ${schoolDetails.school?.name}`}
+              >
+                <Form
+                  form={createSchoolUserForm}
+                  layout="vertical"
+                  onFinish={handleCreateSchoolUserSubmit}
+                  requiredMark={false}
+                >
+                  <Row gutter={12}>
+                    <Col xs={24} sm={8}>
+                      <Form.Item
+                        name="role"
+                        label="Account Role"
+                        rules={[{ required: true }]}
+                      >
+                        <Select>
+                          <Option value="chairman">Chairman</Option>
+                          <Option value="principal">Principal</Option>
+                          <Option value="admin">Admin</Option>
+                          <Option value="accountant">Accountant</Option>
+                        </Select>
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} sm={8}>
+                      <Form.Item
+                        name="name"
+                        label="Full Name"
+                        rules={[{ required: true, message: "Name required" }]}
+                      >
+                        <Input placeholder="e.g. Rajesh Verma" />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} sm={8}>
+                      <Form.Item name="phone" label="Phone">
+                        <Input placeholder="+91 98..." />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                  <Row gutter={12}>
+                    <Col xs={24} sm={12}>
+                      <Form.Item
+                        name="email"
+                        label="Login Email"
+                        rules={[{ required: true, type: "email", message: "Valid email required" }]}
+                      >
+                        <Input placeholder="admin@school.edu" />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} sm={12}>
+                      <Form.Item
+                        name="password"
+                        label="Initial Password"
+                        rules={[{ required: true, min: 6, message: "Min 6 chars" }]}
+                      >
+                        <Input.Password placeholder="Min 6 characters" />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                    <Button onClick={() => setShowCreateUserBox(false)}>Cancel</Button>
+                    <Button type="primary" htmlType="submit" loading={creatingSchoolUser}>
+                      Provision Account
+                    </Button>
+                  </div>
+                </Form>
+              </Card>
+            )}
+
             <Table
               dataSource={schoolDetails.users || []}
               rowKey="_id"

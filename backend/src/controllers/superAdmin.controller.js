@@ -681,6 +681,93 @@ const resetSchoolUserPassword = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/super-admin/schools/:id/users
+ * Super Admin creates a school account (chairman, principal, admin, accountant) for a school
+ */
+const createSchoolUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, email, username, phone, password, role: targetRoleName } = req.body;
+
+    const school = await School.findById(id);
+    if (!school) {
+      return res.status(404).json({ success: false, message: "School not found" });
+    }
+
+    const allowedAccountRoles = ["chairman", "principal", "admin", "accountant"];
+    const roleName = allowedAccountRoles.includes(targetRoleName)
+      ? targetRoleName
+      : "admin";
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email, and password are required",
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters",
+      });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanUsername = (username || cleanEmail).trim().toLowerCase();
+
+    const dupEmail = await User.findOne({ school: school._id, email: cleanEmail });
+    if (dupEmail) {
+      return res.status(409).json({
+        success: false,
+        message: `Email '${cleanEmail}' is already registered in this school`,
+      });
+    }
+
+    const roleDoc = await Role.findOne({ name: roleName });
+    if (!roleDoc) {
+      return res.status(500).json({
+        success: false,
+        message: `Role '${roleName}' is not configured`,
+      });
+    }
+
+    const user = await User.create({
+      school: school._id,
+      name: String(name).trim(),
+      email: cleanEmail,
+      username: cleanUsername,
+      phone: phone ? String(phone).trim() : undefined,
+      password: await hashPassword(password),
+      role: roleDoc._id,
+      isActive: true,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: `${roleName.toUpperCase()} account created for '${school.name}'`,
+      data: {
+        user: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          username: user.username,
+          phone: user.phone,
+          role: { name: roleName },
+          isActive: user.isActive,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Create School User Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to create school account",
+    });
+  }
+};
+
 module.exports = {
   getFeatureCatalog,
   getPlatformOverview,
@@ -692,4 +779,5 @@ module.exports = {
   updateSchoolFeatures,
   toggleSingleSchoolFeature,
   resetSchoolUserPassword,
+  createSchoolUser,
 };

@@ -142,20 +142,15 @@ export default function LoginPage() {
 
         <Divider style={{ margin: "20px 0" }}>
           <Text type="secondary" style={{ fontSize: 12 }}>
-            INSTITUTION SETUP
+            INSTITUTION PROVISIONING
           </Text>
         </Divider>
 
         <div style={{ textAlign: "center" }}>
-          <Text type="secondary" style={{ fontSize: 13 }}>
-            Are you an institution founder or chairman?{" "}
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            New schools and institutional admin accounts are provisioned exclusively by the{" "}
+            <Text strong style={{ fontSize: 12 }}>Platform Super Admin</Text>.
           </Text>
-          <Link
-            href="/register-chairman"
-            style={{ fontWeight: 600, color: "#1677ff" }}
-          >
-            Register School
-          </Link>
         </div>
       </Card>
     </div>
