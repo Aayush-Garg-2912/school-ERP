@@ -70,6 +70,40 @@ const schoolSchema = new mongoose.Schema(
       default: () => getDefaultSchoolFeatures(true),
     },
 
+    dbMode: {
+      type: String,
+      enum: ["shared", "dedicated"],
+      default: "shared",
+    },
+
+    customMongoUri: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    dbClusterLabel: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    dbStatus: {
+      type: String,
+      enum: ["default", "connected", "error"],
+      default: "default",
+    },
+
+    dbLastCheckedAt: {
+      type: Date,
+      default: null,
+    },
+
+    dbLastError: {
+      type: String,
+      default: "",
+    },
+
     isActive: {
       type: Boolean,
       default: true,

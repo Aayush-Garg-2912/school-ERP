@@ -25,7 +25,7 @@ const registerChairman = async (req, res) => {
 const login = async (req, res) => {
   try {
     const identifier = req.body.email || req.body.username || req.body.identifier;
-    const { password } = req.body;
+    const { password, schoolCode } = req.body;
     if (!identifier || !password)
       return res
         .status(400)
@@ -35,7 +35,7 @@ const login = async (req, res) => {
       .json({
         success: true,
         message: "Login successful",
-        data: await authService.loginUser(identifier, password),
+        data: await authService.loginUser(identifier, password, schoolCode),
       });
   } catch (e) {
     return res.status(401).json({ success: false, message: e.message });

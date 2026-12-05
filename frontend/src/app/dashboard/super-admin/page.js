@@ -27,6 +27,8 @@ import {
   Progress,
   Result,
   Spin,
+  Radio,
+  Collapse,
   message,
 } from "antd";
 import {
@@ -50,6 +52,8 @@ import {
   SaveOutlined,
   SafetyCertificateOutlined,
   CheckSquareOutlined,
+  DatabaseOutlined,
+  LinkOutlined,
 } from "@ant-design/icons";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -97,6 +101,16 @@ export default function SuperAdminPortalPage() {
   const [showCreateUserBox, setShowCreateUserBox] = useState(false);
   const [creatingSchoolUser, setCreatingSchoolUser] = useState(false);
   const [createSchoolUserForm] = Form.useForm();
+
+  // Dedicated MongoDB URI Configuration Modal & Live Test
+  const [dbModalOpen, setDbModalOpen] = useState(false);
+  const [dbSaving, setDbSaving] = useState(false);
+  const [dbTesting, setDbTesting] = useState(false);
+  const [dbTestStatus, setDbTestStatus] = useState(null);
+  const [dbForm] = Form.useForm();
+  const [createDbMode, setCreateDbMode] = useState("shared");
+  const [createTestStatus, setCreateTestStatus] = useState(null);
+  const [modalDbMode, setModalDbMode] = useState("shared");
 
   const fetchAllData = async () => {
     setLoading(true);
@@ -435,6 +449,73 @@ export default function SuperAdminPortalPage() {
     }
   };
 
+  // Test MongoDB URI live
+  const handleTestMongoUri = async (uriValue, target = "modal") => {
+    if (!uriValue || !String(uriValue).trim()) {
+      message.warning("Please enter a MongoDB Connection URI first");
+      return;
+    }
+    setDbTesting(true);
+    if (target === "create") setCreateTestStatus(null);
+    else setDbTestStatus(null);
+
+    try {
+      const { data } = await api.post("/super-admin/test-db", {
+        mongoUri: uriValue,
+      });
+      if (data.success) {
+        const resultObj = { ok: true, msg: data.message, data: data.data };
+        if (target === "create") setCreateTestStatus(resultObj);
+        else setDbTestStatus(resultObj);
+        message.success(data.message);
+      }
+    } catch (err) {
+      const errMsg = err.response?.data?.message || "Connection test failed";
+      const resultObj = { ok: false, msg: errMsg };
+      if (target === "create") setCreateTestStatus(resultObj);
+      else setDbTestStatus(resultObj);
+      message.error(errMsg);
+    } finally {
+      setDbTesting(false);
+    }
+  };
+
+  const openDbConfigModal = (schoolRecord) => {
+    setSelectedSchool(schoolRecord);
+    const mode = schoolRecord.dbMode || "shared";
+    setModalDbMode(mode);
+    setDbTestStatus(null);
+    dbForm.resetFields();
+    dbForm.setFieldsValue({
+      dbMode: mode,
+      mongoUri: "",
+      initialAdminRole: "chairman",
+    });
+    setDbModalOpen(true);
+  };
+
+  const handleSaveSchoolDatabase = async (values) => {
+    if (!selectedSchool) return;
+    setDbSaving(true);
+    try {
+      const { data } = await api.put(
+        `/super-admin/schools/${selectedSchool._id}/database`,
+        values
+      );
+      if (data.success) {
+        message.success(data.message);
+        setDbModalOpen(false);
+        fetchAllData();
+      }
+    } catch (err) {
+      message.error(
+        err.response?.data?.message || "Failed to save database configuration"
+      );
+    } finally {
+      setDbSaving(false);
+    }
+  };
+
   // Draft stats calculation
   const draftSummary = useMemo(() => {
     let enabledMods = 0;
@@ -513,6 +594,29 @@ export default function SuperAdminPortalPage() {
       ),
     },
     {
+      title: "Database",
+      key: "database",
+      width: 190,
+      render: (_, r) =>
+        r.dbMode === "dedicated" ? (
+          <div>
+            <Tag
+              color={r.dbStatus === "error" ? "error" : "success"}
+              icon={<DatabaseOutlined />}
+            >
+              Dedicated MongoDB
+            </Tag>
+            <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+              {r.dbClusterLabel || "Custom Atlas URI"}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <Tag icon={<DatabaseOutlined />}>Platform Shared DB</Tag>
+          </div>
+        ),
+    },
+    {
       title: "Campus Metrics",
       key: "metrics",
       render: (_, r) => (
@@ -585,7 +689,7 @@ export default function SuperAdminPortalPage() {
     {
       title: "Controls",
       key: "actions",
-      width: 280,
+      width: 340,
       render: (_, r) => (
         <Space wrap>
           <Button
@@ -596,6 +700,20 @@ export default function SuperAdminPortalPage() {
           >
             Features ({r.featureUsage?.enabledFeatures ?? "-"}/{r.featureUsage?.totalFeatures ?? "-"})
           </Button>
+          <Tooltip title="Configure Dedicated MongoDB URI">
+            <Button
+              icon={<DatabaseOutlined />}
+              size="small"
+              onClick={() => openDbConfigModal(r)}
+              style={
+                r.dbMode === "dedicated"
+                  ? { borderColor: "#10b981", color: "#059669" }
+                  : {}
+              }
+            >
+              DB
+            </Button>
+          </Tooltip>
           <Tooltip title="Inspect School Users & Accounts">
             <Button
               icon={<EyeOutlined />}
@@ -764,8 +882,11 @@ export default function SuperAdminPortalPage() {
                 icon={<PlusOutlined />}
                 onClick={() => {
                   createForm.resetFields();
+                  setCreateDbMode("shared");
+                  setCreateTestStatus(null);
                   createForm.setFieldsValue({
                     preset: "all",
+                    dbMode: "shared",
                     currentAcademicYear: "2026-27",
                     maxStudents: 5000,
                   });
@@ -1320,7 +1441,93 @@ export default function SuperAdminPortalPage() {
             </Select>
           </Form.Item>
 
-          <Divider orientation="left">2. Chairman Account (Optional)</Divider>
+          <Divider orientation="left">2. Database Architecture (Per-School Isolation)</Divider>
+          <Form.Item name="dbMode" label="Select Database Storage Mode">
+            <Radio.Group
+              value={createDbMode}
+              onChange={(e) => {
+                setCreateDbMode(e.target.value);
+                setCreateTestStatus(null);
+              }}
+              buttonStyle="solid"
+            >
+              <Radio.Button value="shared">Platform Shared Database</Radio.Button>
+              <Radio.Button value="dedicated">
+                <DatabaseOutlined /> School's Own Dedicated MongoDB URI
+              </Radio.Button>
+            </Radio.Group>
+          </Form.Item>
+
+          {createDbMode === "dedicated" && (
+            <Card
+              size="small"
+              style={{ marginBottom: 16, background: "#f0fdf4", borderColor: "#bbf7d0" }}
+            >
+              <Form.Item
+                name="mongoUri"
+                label="School's MongoDB Atlas Connection URI"
+                rules={[
+                  {
+                    required: createDbMode === "dedicated",
+                    message: "Please paste the school's MongoDB URI",
+                  },
+                ]}
+              >
+                <Input.Password
+                  placeholder="mongodb+srv://<username>:<password>@cluster0.xxxxx.mongodb.net/school_db"
+                />
+              </Form.Item>
+              <Space wrap>
+                <Button
+                  icon={<LinkOutlined />}
+                  loading={dbTesting}
+                  onClick={() =>
+                    handleTestMongoUri(createForm.getFieldValue("mongoUri"), "create")
+                  }
+                >
+                  Test Live Connection
+                </Button>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  System will automatically seed Roles, Permissions & Academic Session inside this DB.
+                </Text>
+              </Space>
+
+              {createTestStatus && (
+                <Alert
+                  style={{ marginTop: 10 }}
+                  type={createTestStatus.ok ? "success" : "error"}
+                  showIcon
+                  message={createTestStatus.msg}
+                />
+              )}
+
+              <Collapse
+                ghost
+                size="small"
+                style={{ marginTop: 8 }}
+                items={[
+                  {
+                    key: "guide",
+                    label: (
+                      <Text strong style={{ fontSize: 12, color: "#15803d" }}>
+                        How to create a dedicated MongoDB Atlas DB using the school's email?
+                      </Text>
+                    ),
+                    children: (
+                      <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "#374151" }}>
+                        <li>Sign up at <strong>cloud.mongodb.com</strong> using the school's official email.</li>
+                        <li>Create a free <strong>M0 Cluster</strong> and create a Database User (username + password).</li>
+                        <li>Go to <strong>Network Access</strong> → Add IP Address → Click <strong>Allow Access from Anywhere (0.0.0.0/0)</strong>.</li>
+                        <li>Click <strong>Connect → Drivers</strong>, copy the <code>mongodb+srv://...</code> URI, replace password, and paste above.</li>
+                      </ol>
+                    ),
+                  },
+                ]}
+              />
+            </Card>
+          )}
+
+          <Divider orientation="left">3. Chairman Account (Recommended)</Divider>
           <Row gutter={16}>
             <Col xs={24} sm={12}>
               <Form.Item name="chairmanName" label="Chairman Full Name">
@@ -1616,6 +1823,162 @@ export default function SuperAdminPortalPage() {
             )}
           </div>
         ) : null}
+      </Modal>
+
+      {/* ================================================================
+          SCHOOL DEDICATED MONGODB CONFIGURATION MODAL
+         ================================================================ */}
+      <Modal
+        title={
+          <Space>
+            <DatabaseOutlined style={{ color: "#10b981" }} />
+            <span>
+              Database Configuration — {selectedSchool?.name} ({selectedSchool?.code})
+            </span>
+          </Space>
+        }
+        open={dbModalOpen}
+        onCancel={() => setDbModalOpen(false)}
+        footer={null}
+        width={680}
+        destroyOnClose
+      >
+        {selectedSchool && (
+          <div>
+            <Card
+              size="small"
+              style={{ marginBottom: 16, background: "#f8fafc", borderRadius: 8 }}
+            >
+              <Row gutter={16} align="middle">
+                <Col span={12}>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Current Mode:
+                  </Text>
+                  <br />
+                  <Tag
+                    color={selectedSchool.dbMode === "dedicated" ? "success" : "blue"}
+                    style={{ marginTop: 4 }}
+                  >
+                    {selectedSchool.dbMode === "dedicated"
+                      ? "DEDICATED MONGODB ATLAS"
+                      : "PLATFORM SHARED DB"}
+                  </Tag>
+                </Col>
+                <Col span={12}>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Connection URI (Masked):
+                  </Text>
+                  <br />
+                  <Text code style={{ fontSize: 11 }}>
+                    {selectedSchool.maskedMongoUri || "Uses Platform Default MONGO_URI"}
+                  </Text>
+                </Col>
+              </Row>
+            </Card>
+
+            <Form form={dbForm} layout="vertical" onFinish={handleSaveSchoolDatabase}>
+              <Form.Item name="dbMode" label="Database Mode">
+                <Radio.Group
+                  value={modalDbMode}
+                  onChange={(e) => {
+                    setModalDbMode(e.target.value);
+                    setDbTestStatus(null);
+                  }}
+                  buttonStyle="solid"
+                >
+                  <Radio.Button value="shared">Platform Shared DB</Radio.Button>
+                  <Radio.Button value="dedicated">
+                    Dedicated School MongoDB URI
+                  </Radio.Button>
+                </Radio.Group>
+              </Form.Item>
+
+              {modalDbMode === "dedicated" && (
+                <>
+                  <Form.Item
+                    name="mongoUri"
+                    label={
+                      selectedSchool.hasCustomUri
+                        ? "New MongoDB URI (Leave blank to keep/re-verify existing URI)"
+                        : "School's MongoDB Connection URI"
+                    }
+                    rules={[
+                      {
+                        required: !selectedSchool.hasCustomUri,
+                        message: "Please enter the school's MongoDB URI",
+                      },
+                    ]}
+                  >
+                    <Input.Password placeholder="mongodb+srv://user:password@cluster0.xxxx.mongodb.net/school_db" />
+                  </Form.Item>
+
+                  <Space style={{ marginBottom: 14 }}>
+                    <Button
+                      icon={<LinkOutlined />}
+                      loading={dbTesting}
+                      onClick={() =>
+                        handleTestMongoUri(dbForm.getFieldValue("mongoUri"), "modal")
+                      }
+                    >
+                      Test Live Connection
+                    </Button>
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      Ensure Atlas Network Access allows <code>0.0.0.0/0</code>
+                    </Text>
+                  </Space>
+
+                  {dbTestStatus && (
+                    <Alert
+                      style={{ marginBottom: 16 }}
+                      type={dbTestStatus.ok ? "success" : "error"}
+                      showIcon
+                      message={dbTestStatus.msg}
+                    />
+                  )}
+
+                  <Divider orientation="left">
+                    Provision Initial Admin Account in This DB (Optional)
+                  </Divider>
+                  <Row gutter={12}>
+                    <Col xs={24} sm={8}>
+                      <Form.Item name="initialAdminRole" label="Role">
+                        <Select>
+                          <Option value="chairman">Chairman</Option>
+                          <Option value="principal">Principal</Option>
+                          <Option value="admin">Admin</Option>
+                        </Select>
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} sm={16}>
+                      <Form.Item name="initialAdminName" label="Full Name">
+                        <Input placeholder="e.g. Dr. Arvind Verma" />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                  <Row gutter={12}>
+                    <Col xs={24} sm={12}>
+                      <Form.Item name="initialAdminEmail" label="Login Email">
+                        <Input placeholder="chairman@school.edu" />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} sm={12}>
+                      <Form.Item name="initialAdminPassword" label="Initial Password">
+                        <Input.Password placeholder="Min 6 characters" />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                </>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+                <Button onClick={() => setDbModalOpen(false)}>Cancel</Button>
+                <Button type="primary" htmlType="submit" loading={dbSaving} icon={<SaveOutlined />}>
+                  Save & Connect Database
+                </Button>
+              </div>
+            </Form>
+          </div>
+        )}
       </Modal>
     </div>
   );

@@ -19,6 +19,7 @@ const generateAccessToken = (user) => jwt.sign(
 const generateRefreshToken = (user) => jwt.sign(
   {
     userId: user._id.toString(),
+    schoolId: (user.school?._id || user.school || '').toString(),
     tokenVersion: user.tokenVersion || 0,
   },
   getSecrets().refresh,

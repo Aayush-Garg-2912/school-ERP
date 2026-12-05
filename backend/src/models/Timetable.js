@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const timetableSchema = new mongoose.Schema(
@@ -100,7 +101,7 @@ timetableSchema.index({
   period: 1,
 });
 
-module.exports = mongoose.model(
+module.exports = createTenantModel(
   "Timetable",
   timetableSchema
 );

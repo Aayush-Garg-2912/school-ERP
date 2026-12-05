@@ -60,13 +60,17 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, []);
 
-  const login = async (identifier, password) => {
-    const { data } = await api.post("/auth/login", {
+  const login = async (identifier, password, schoolCode = null) => {
+    const payload = {
       identifier,
       email: identifier,
       username: identifier,
       password,
-    });
+    };
+    if (schoolCode && String(schoolCode).trim()) {
+      payload.schoolCode = String(schoolCode).trim().toUpperCase();
+    }
+    const { data } = await api.post("/auth/login", payload);
     if (data.success) {
       const { accessToken, refreshToken, user: authUser } = data.data;
       localStorage.setItem("accessToken", accessToken);

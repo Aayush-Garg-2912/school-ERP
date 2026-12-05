@@ -1,11 +1,13 @@
 const express = require("express");
 const {
   getFeatureCatalog,
+  testDatabaseConnection,
   getPlatformOverview,
   getAllSchools,
   getSchoolById,
   createSchool,
   updateSchool,
+  updateSchoolDatabase,
   toggleSchoolStatus,
   updateSchoolFeatures,
   toggleSingleSchoolFeature,
@@ -21,12 +23,14 @@ const router = express.Router();
 const superAdminOnly = [protect, allowRoles("super_admin")];
 
 router.get("/feature-catalog", ...superAdminOnly, getFeatureCatalog);
+router.post("/test-db", ...superAdminOnly, testDatabaseConnection);
 router.get("/overview", ...superAdminOnly, getPlatformOverview);
 
 router.get("/schools", ...superAdminOnly, getAllSchools);
 router.post("/schools", ...superAdminOnly, createSchool);
 router.get("/schools/:id", ...superAdminOnly, getSchoolById);
 router.put("/schools/:id", ...superAdminOnly, updateSchool);
+router.put("/schools/:id/database", ...superAdminOnly, updateSchoolDatabase);
 router.patch("/schools/:id/status", ...superAdminOnly, toggleSchoolStatus);
 
 router.put("/schools/:id/features", ...superAdminOnly, updateSchoolFeatures);

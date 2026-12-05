@@ -642,15 +642,15 @@ const permissions = [
 
 const seedPermissions = async () => {
   const uniquePermissions = [...new Map(permissions.map((permission) => [permission.name, permission])).values()];
-  for (const permission of uniquePermissions) {
-    await Permission.findOneAndUpdate(
-      { name: permission.name },
-      permission,
-      {
-        upsert: true,
-        new: true,
-      }
-    );
+  const ops = uniquePermissions.map((permission) => ({
+    updateOne: {
+      filter: { name: permission.name },
+      update: { $set: permission },
+      upsert: true,
+    },
+  }));
+  if (ops.length > 0) {
+    await Permission.bulkWrite(ops);
   }
 
   console.log("Permissions seeded successfully");

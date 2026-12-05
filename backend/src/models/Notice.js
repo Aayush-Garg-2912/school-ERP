@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const noticeSchema = new mongoose.Schema(
@@ -95,7 +96,7 @@ noticeSchema.index({
   targetAudience: 1,
 });
 
-module.exports = mongoose.model(
+module.exports = createTenantModel(
   "Notice",
   noticeSchema
 );

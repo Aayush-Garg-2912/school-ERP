@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const feePaymentSchema = new mongoose.Schema(
@@ -80,7 +81,7 @@ feePaymentSchema.index({
   paymentDate: -1,
 });
 
-module.exports = mongoose.model(
+module.exports = createTenantModel(
   "FeePayment",
   feePaymentSchema
 );

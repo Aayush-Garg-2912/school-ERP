@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const notificationSchema = new mongoose.Schema(
@@ -70,7 +71,7 @@ notificationSchema.index({
   isRead: 1,
 });
 
-module.exports = mongoose.model(
+module.exports = createTenantModel(
   "Notification",
   notificationSchema
 );

@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
@@ -105,4 +106,4 @@ userSchema.index({ school: 1, email: 1 }, { unique: true });
 userSchema.index({ school: 1, username: 1 }, { sparse: true });
 userSchema.index({ school: 1, phone: 1 }, { sparse: true });
 
-module.exports = mongoose.model("User", userSchema);
+module.exports = createTenantModel("User", userSchema);

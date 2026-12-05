@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const studentResultSchema = new mongoose.Schema(
@@ -98,7 +99,7 @@ studentResultSchema.index(
   }
 );
 
-module.exports = mongoose.model(
+module.exports = createTenantModel(
   "StudentResult",
   studentResultSchema
 );

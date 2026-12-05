@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const permissionSchema = new mongoose.Schema(
@@ -31,4 +32,4 @@ const permissionSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Permission", permissionSchema);
+module.exports = createTenantModel("Permission", permissionSchema);

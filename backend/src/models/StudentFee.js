@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const feeComponentSchema = new mongoose.Schema(
@@ -174,4 +175,4 @@ studentFeeSchema.index({
   status: 1,
 });
 
-module.exports = mongoose.model("StudentFee", studentFeeSchema);
+module.exports = createTenantModel("StudentFee", studentFeeSchema);

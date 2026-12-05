@@ -25,7 +25,7 @@ export default function LoginPage() {
     setErrorMsg("");
     try {
       const identifier = values.identifier || values.email;
-      const user = await login(identifier, values.password);
+      const user = await login(identifier, values.password, values.schoolCode);
       router.push("/dashboard");
     } catch (err) {
       setErrorMsg(
@@ -123,6 +123,17 @@ export default function LoginPage() {
               prefix={<LockOutlined style={{ color: "#9ca3af" }} />}
               placeholder="••••••••"
               autoComplete="current-password"
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="schoolCode"
+            label="School Code (Optional)"
+          >
+            <Input
+              prefix={<BankOutlined style={{ color: "#9ca3af" }} />}
+              placeholder="e.g. CQST001 (Optional — leave blank if unsure)"
+              style={{ textTransform: "uppercase" }}
             />
           </Form.Item>
 

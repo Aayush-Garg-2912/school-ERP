@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const guardianSchema = new mongoose.Schema(
@@ -274,7 +275,7 @@ studentSchema.index({
   "transport.vehicle": 1,
 });
 
-module.exports = mongoose.model(
+module.exports = createTenantModel(
   "Student",
   studentSchema
 );

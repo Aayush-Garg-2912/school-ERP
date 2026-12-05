@@ -311,7 +311,10 @@ class WhatsAppService {
     if (!payment) throw new Error("Fee payment not found");
 
     const student = payment.student;
-    const school = payment.school;
+    let school = payment.school;
+    if (!school || !school.name) {
+      school = await School.findById(schoolId).select("name phone email").lean();
+    }
     const studentFee = payment.studentFee;
 
     const studentName = `${student.firstName} ${student.lastName || ""}`.trim();

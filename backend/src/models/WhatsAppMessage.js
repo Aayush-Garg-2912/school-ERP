@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const whatsAppMessageSchema = new mongoose.Schema(
@@ -124,4 +125,4 @@ whatsAppMessageSchema.index({ school: 1, createdAt: -1 });
 whatsAppMessageSchema.index({ school: 1, messageType: 1 });
 whatsAppMessageSchema.index({ school: 1, phoneNumber: 1 });
 
-module.exports = mongoose.model("WhatsAppMessage", whatsAppMessageSchema);
+module.exports = createTenantModel("WhatsAppMessage", whatsAppMessageSchema);

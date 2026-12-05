@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const leaveSchema = new mongoose.Schema(
@@ -88,7 +89,7 @@ leaveSchema.index({
   toDate: 1,
 });
 
-module.exports = mongoose.model(
+module.exports = createTenantModel(
   "Leave",
   leaveSchema
 );

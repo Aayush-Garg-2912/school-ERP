@@ -1,3 +1,4 @@
+const { createTenantModel } = require("../config/tenantManager");
 const mongoose = require("mongoose");
 
 const academicYearSchema = new mongoose.Schema(
@@ -45,7 +46,7 @@ academicYearSchema.index(
   { unique: true }
 );
 
-module.exports = mongoose.model(
+module.exports = createTenantModel(
   "AcademicYear",
   academicYearSchema
 );
