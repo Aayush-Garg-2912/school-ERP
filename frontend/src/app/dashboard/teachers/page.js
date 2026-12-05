@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   Card,
   Tabs,
@@ -14,6 +15,8 @@ import {
   Select,
   DatePicker,
   Switch,
+  Checkbox,
+  Alert,
   Popconfirm,
   Typography,
   Row,
@@ -45,9 +48,14 @@ export default function TeachersPage() {
   const [classes, setClasses] = useState([]);
   const [sections, setSections] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [sectionSubjects, setSectionSubjects] = useState([]);
+  const [loadingSectionSubjects, setLoadingSectionSubjects] = useState(false);
+  const [showAllSubjectsFallback, setShowAllSubjectsFallback] = useState(false);
   const [academicYears, setAcademicYears] = useState([]);
   const [selectedYear, setSelectedYear] = useState(null);
   const [selectedClass, setSelectedClass] = useState(null);
+  const [selectedSection, setSelectedSection] = useState(null);
+  const [filterClassId, setFilterClassId] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -135,10 +143,44 @@ export default function TeachersPage() {
     }
   }, [selectedYear]);
 
+  // Fetch mapped subjects for the chosen Grade + Section
+  const fetchSubjectsForGradeSection = async (yearId, classId, sectionId) => {
+    if (!yearId || !classId || !sectionId) {
+      setSectionSubjects([]);
+      return;
+    }
+    setLoadingSectionSubjects(true);
+    try {
+      const { data } = await api.get(
+        `/class-subjects?academicYear=${yearId}&classId=${classId}&sectionId=${sectionId}`
+      );
+      if (data.success) {
+        const mapped = (data.data?.classSubjects || [])
+          .filter((cs) => cs.subject && cs.subject._id)
+          .map((cs) => ({
+            ...cs.subject,
+            scopeLabel: cs.section ? `Section ${cs.section.name}` : "Class-Wide",
+            isCompulsory: cs.isCompulsory,
+          }));
+        setSectionSubjects(mapped);
+      } else {
+        setSectionSubjects([]);
+      }
+    } catch (err) {
+      console.error("Failed to load subjects for grade/section:", err);
+      setSectionSubjects([]);
+    } finally {
+      setLoadingSectionSubjects(false);
+    }
+  };
+
   // Handle class selection in assignment modal to load sections
   const handleAssignClassChange = async (classId) => {
     setSelectedClass(classId);
-    assignForm.setFieldsValue({ sectionId: undefined });
+    setSelectedSection(null);
+    setSectionSubjects([]);
+    setShowAllSubjectsFallback(false);
+    assignForm.setFieldsValue({ sectionId: undefined, subjectId: undefined });
     if (!classId) {
       setSections([]);
       return;
@@ -151,6 +193,15 @@ export default function TeachersPage() {
     } catch (err) {
       console.error("Failed to load sections for class:", err);
     }
+  };
+
+  // Handle section selection in assignment modal to load Grade & Section subjects
+  const handleAssignSectionChange = async (sectionId) => {
+    setSelectedSection(sectionId);
+    setShowAllSubjectsFallback(false);
+    assignForm.setFieldsValue({ subjectId: undefined });
+    const classId = assignForm.getFieldValue("classId") || selectedClass;
+    await fetchSubjectsForGradeSection(selectedYear, classId, sectionId);
   };
 
   // Teacher Directory Actions
@@ -234,20 +285,32 @@ export default function TeachersPage() {
   };
 
   // Assignment Actions
-  const handleOpenAssignModal = (record = null) => {
+  const handleOpenAssignModal = async (record = null) => {
     setEditingAssignment(record);
+    setShowAllSubjectsFallback(false);
     if (record) {
+      const clsId = record.class?._id || record.class;
+      const secId = record.section?._id || record.section;
+      setSelectedClass(clsId);
+      setSelectedSection(secId);
+      if (clsId) {
+        await handleAssignClassChange(clsId);
+      }
+      if (clsId && secId) {
+        await fetchSubjectsForGradeSection(selectedYear, clsId, secId);
+      }
       assignForm.setFieldsValue({
         teacherId: record.teacher?._id || record.teacher,
-        classId: record.class?._id || record.class,
-        sectionId: record.section?._id || record.section,
+        classId: clsId,
+        sectionId: secId,
         subjectId: record.subject?._id || record.subject,
         isClassTeacher: record.isClassTeacher || false,
       });
-      if (record.class?._id || record.class) {
-        handleAssignClassChange(record.class?._id || record.class);
-      }
     } else {
+      setSelectedClass(null);
+      setSelectedSection(null);
+      setSections([]);
+      setSectionSubjects([]);
       assignForm.resetFields();
       assignForm.setFieldsValue({ isClassTeacher: false });
     }
@@ -491,18 +554,33 @@ export default function TeachersPage() {
                   allowClear
                 />
               ) : (
-                <Select
-                  value={selectedYear}
-                  onChange={setSelectedYear}
-                  style={{ width: 200 }}
-                  placeholder="Academic Session"
-                >
-                  {academicYears.map((y) => (
-                    <Option key={y._id} value={y._id}>
-                      {y.name} {y.isCurrent && "★ (Current)"}
-                    </Option>
-                  ))}
-                </Select>
+                <>
+                  <Select
+                    value={selectedYear}
+                    onChange={setSelectedYear}
+                    style={{ width: 190 }}
+                    placeholder="Academic Session"
+                  >
+                    {academicYears.map((y) => (
+                      <Option key={y._id} value={y._id}>
+                        {y.name} {y.isCurrent && "★ (Current)"}
+                      </Option>
+                    ))}
+                  </Select>
+                  <Select
+                    value={filterClassId}
+                    onChange={setFilterClassId}
+                    style={{ width: 165 }}
+                    placeholder="Filter by Grade"
+                    allowClear
+                  >
+                    {classes.map((c) => (
+                      <Option key={c._id} value={c._id}>
+                        {c.name}
+                      </Option>
+                    ))}
+                  </Select>
+                </>
               )}
 
               <Button
@@ -568,7 +646,13 @@ export default function TeachersPage() {
               children: (
                 <Table
                   columns={assignmentColumns}
-                  dataSource={assignments}
+                  dataSource={
+                    filterClassId
+                      ? assignments.filter(
+                          (a) => (a.class?._id || a.class) === filterClassId
+                        )
+                      : assignments
+                  }
                   rowKey="_id"
                   loading={loading}
                   pagination={{ pageSize: 10 }}
@@ -763,7 +847,11 @@ export default function TeachersPage() {
                 label="Section"
                 rules={[{ required: true, message: "Please select section" }]}
               >
-                <Select placeholder="Select Section" disabled={!!editingAssignment || sections.length === 0}>
+                <Select
+                  placeholder="Select Section"
+                  onChange={handleAssignSectionChange}
+                  disabled={!!editingAssignment || sections.length === 0}
+                >
                   {sections.map((s) => (
                     <Option key={s._id} value={s._id}>
                       {s.name}
@@ -776,17 +864,62 @@ export default function TeachersPage() {
 
           <Form.Item
             name="subjectId"
-            label="Teaching Subject"
+            label="Teaching Subject (Filtered by Grade & Section)"
             rules={[{ required: true, message: "Please select subject" }]}
           >
-            <Select placeholder="Select Subject" disabled={!!editingAssignment}>
-              {subjects.map((s) => (
+            <Select
+              placeholder={
+                !selectedClass || !selectedSection
+                  ? "Select Class & Section first"
+                  : loadingSectionSubjects
+                    ? "Loading subjects for this Grade & Section..."
+                    : "Select Subject"
+              }
+              loading={loadingSectionSubjects}
+              disabled={
+                !!editingAssignment || !selectedClass || !selectedSection
+              }
+              showSearch
+              optionFilterProp="children"
+            >
+              {(editingAssignment || showAllSubjectsFallback ? subjects : sectionSubjects).map((s) => (
                 <Option key={s._id} value={s._id}>
                   {s.name} ({s.code}) - {s.type}
+                  {s.scopeLabel ? ` [${s.scopeLabel}]` : ""}
                 </Option>
               ))}
             </Select>
           </Form.Item>
+
+          {!editingAssignment &&
+            selectedClass &&
+            selectedSection &&
+            !loadingSectionSubjects &&
+            sectionSubjects.length === 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 16 }}
+                message="No subjects mapped for this Grade & Section yet"
+                description={
+                  <Space direction="vertical" size={6}>
+                    <span>
+                      Create or assign subjects for this Class & Section in{" "}
+                      <Link href="/dashboard/subjects">Subjects Master</Link>.
+                    </span>
+                    <Checkbox
+                      checked={showAllSubjectsFallback}
+                      onChange={(e) => {
+                        setShowAllSubjectsFallback(e.target.checked);
+                        assignForm.setFieldsValue({ subjectId: undefined });
+                      }}
+                    >
+                      Show all subjects from Central Catalog instead
+                    </Checkbox>
+                  </Space>
+                }
+              />
+            )}
 
           <Form.Item
             name="isClassTeacher"

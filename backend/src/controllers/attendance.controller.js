@@ -668,6 +668,11 @@ const getSubjectAttendanceContext = async (req, res) => {
           school: schoolId,
           academicYear,
           class: classId,
+          $or: [
+            { section: sectionId },
+            { section: null },
+            { section: { $exists: false } },
+          ],
           isActive: true,
         })
           .populate("subject", "name code type")

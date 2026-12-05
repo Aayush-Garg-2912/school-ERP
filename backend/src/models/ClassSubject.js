@@ -21,6 +21,12 @@ const classSubjectSchema = new mongoose.Schema(
       required: true,
     },
 
+    section: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Section",
+      default: null,
+    },
+
     subject: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Subject",
@@ -63,6 +69,7 @@ classSubjectSchema.index(
     school: 1,
     academicYear: 1,
     class: 1,
+    section: 1,
     subject: 1,
   },
   {
