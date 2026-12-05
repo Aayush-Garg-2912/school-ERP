@@ -13,6 +13,8 @@ export const PATH_FEATURE_MAP = {
   "/dashboard/staff": { feature: "teachers", subFeature: "staffManagement" },
   "/dashboard/parents": { feature: "parents", subFeature: "parentDirectory" },
   "/dashboard/my-children": { feature: "parents", subFeature: "multiChildMonitor" },
+  "/dashboard/attendance/daily": { feature: "attendance", subFeature: "fullDayAttendance" },
+  "/dashboard/attendance/lectures": { feature: "attendance", subFeature: "subjectWiseAttendance" },
   "/dashboard/attendance": { feature: "attendance" },
   "/dashboard/exams": { feature: "exams", subFeature: "examSchedule" },
   "/dashboard/results": { feature: "exams" },

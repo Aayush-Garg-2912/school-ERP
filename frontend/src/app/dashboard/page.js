@@ -168,24 +168,40 @@ export default function DashboardPage() {
                       </Button>
                     </Link>
                   )}
-                  {isFeatureEnabled("attendance") && (
-                    <Link href="/dashboard/attendance">
-                      <Button style={{ background: "#fff", color: "#1677ff" }}>
-                        Attendance
-                      </Button>
-                    </Link>
-                  )}
+                  {isFeatureEnabled("attendance") &&
+                    (isFeatureEnabled("attendance", "fullDayAttendance") ||
+                      isFeatureEnabled("attendance", "subjectWiseAttendance")) && (
+                      <Link
+                        href={
+                          isFeatureEnabled("attendance", "fullDayAttendance")
+                            ? "/dashboard/attendance/daily"
+                            : "/dashboard/attendance/lectures"
+                        }
+                      >
+                        <Button style={{ background: "#fff", color: "#1677ff" }}>
+                          Attendance
+                        </Button>
+                      </Link>
+                    )}
                 </>
               )}
               {role === "student" && (
                 <>
-                  {isFeatureEnabled("attendance", "studentParentView") && (
-                    <Link href="/dashboard/attendance">
-                      <Button style={{ background: "#fff", color: "#1677ff" }}>
-                        My Attendance
-                      </Button>
-                    </Link>
-                  )}
+                  {isFeatureEnabled("attendance", "studentParentView") &&
+                    (isFeatureEnabled("attendance", "fullDayAttendance") ||
+                      isFeatureEnabled("attendance", "subjectWiseAttendance")) && (
+                      <Link
+                        href={
+                          isFeatureEnabled("attendance", "fullDayAttendance")
+                            ? "/dashboard/attendance/daily"
+                            : "/dashboard/attendance/lectures"
+                        }
+                      >
+                        <Button style={{ background: "#fff", color: "#1677ff" }}>
+                          My Attendance
+                        </Button>
+                      </Link>
+                    )}
                   {isFeatureEnabled("exams", "reportCards") && (
                     <Link href="/dashboard/results">
                       <Button type="primary" ghost>
@@ -545,24 +561,45 @@ export default function DashboardPage() {
                     </Col>
                   )}
 
-                  {isFeatureEnabled("attendance") && (
-                    <Col xs={24} sm={12}>
-                      <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
-                        <Link href="/dashboard/attendance">
-                          <Space style={{ display: "flex", justifyContent: "space-between" }}>
-                            <div>
-                              <Text strong>Daily Attendance</Text>
-                              <br />
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                Track class attendance and percentages
-                              </Text>
-                            </div>
-                            <ArrowRightOutlined style={{ color: "#1677ff" }} />
-                          </Space>
-                        </Link>
-                      </Card>
-                    </Col>
-                  )}
+                  {isFeatureEnabled("attendance") &&
+                    isFeatureEnabled("attendance", "fullDayAttendance") && (
+                      <Col xs={24} sm={12}>
+                        <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
+                          <Link href="/dashboard/attendance/daily">
+                            <Space style={{ display: "flex", justifyContent: "space-between" }}>
+                              <div>
+                                <Text strong>Daily Roll Call</Text>
+                                <br />
+                                <Text type="secondary" style={{ fontSize: 12 }}>
+                                  Track homeroom daily roll call and attendance rates
+                                </Text>
+                              </div>
+                              <ArrowRightOutlined style={{ color: "#1677ff" }} />
+                            </Space>
+                          </Link>
+                        </Card>
+                      </Col>
+                    )}
+
+                  {isFeatureEnabled("attendance") &&
+                    isFeatureEnabled("attendance", "subjectWiseAttendance") && (
+                      <Col xs={24} sm={12}>
+                        <Card size="small" hoverable style={{ background: "#f8fafc", borderRadius: 8 }}>
+                          <Link href="/dashboard/attendance/lectures">
+                            <Space style={{ display: "flex", justifyContent: "space-between" }}>
+                              <div>
+                                <Text strong>Lecture & Subject Attendance</Text>
+                                <br />
+                                <Text type="secondary" style={{ fontSize: 12 }}>
+                                  Log period-wise subject lecture attendance
+                                </Text>
+                              </div>
+                              <ArrowRightOutlined style={{ color: "#1677ff" }} />
+                            </Space>
+                          </Link>
+                        </Card>
+                      </Col>
+                    )}
 
                   {isFeatureEnabled("exams") && (
                     <Col xs={24} sm={12}>

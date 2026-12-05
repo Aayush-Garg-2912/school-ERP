@@ -196,11 +196,31 @@ export default function DashboardLayout({ children }) {
       }
 
       if (isFeatureEnabled("attendance")) {
-        items.push({
-          key: "/dashboard/attendance",
-          icon: <CheckSquareOutlined />,
-          label: <Link href="/dashboard/attendance">Attendance</Link>,
-        });
+        const attendanceChildren = [];
+        if (isFeatureEnabled("attendance", "fullDayAttendance")) {
+          attendanceChildren.push({
+            key: "/dashboard/attendance/daily",
+            label: <Link href="/dashboard/attendance/daily">Daily Roll Call</Link>,
+          });
+        }
+        if (isFeatureEnabled("attendance", "subjectWiseAttendance")) {
+          attendanceChildren.push({
+            key: "/dashboard/attendance/lectures",
+            label: (
+              <Link href="/dashboard/attendance/lectures">
+                Lecture & Subject Log
+              </Link>
+            ),
+          });
+        }
+        if (attendanceChildren.length > 0) {
+          items.push({
+            key: "attendance-sub",
+            icon: <CheckSquareOutlined />,
+            label: "Attendance",
+            children: attendanceChildren,
+          });
+        }
       }
       if (isFeatureEnabled("exams")) {
         items.push({
@@ -317,11 +337,31 @@ export default function DashboardLayout({ children }) {
         });
       }
       if (isFeatureEnabled("attendance")) {
-        items.push({
-          key: "/dashboard/attendance",
-          icon: <CheckSquareOutlined />,
-          label: <Link href="/dashboard/attendance">Mark Attendance</Link>,
-        });
+        const attendanceChildren = [];
+        if (isFeatureEnabled("attendance", "fullDayAttendance")) {
+          attendanceChildren.push({
+            key: "/dashboard/attendance/daily",
+            label: <Link href="/dashboard/attendance/daily">Daily Roll Call</Link>,
+          });
+        }
+        if (isFeatureEnabled("attendance", "subjectWiseAttendance")) {
+          attendanceChildren.push({
+            key: "/dashboard/attendance/lectures",
+            label: (
+              <Link href="/dashboard/attendance/lectures">
+                Lecture & Subject Log
+              </Link>
+            ),
+          });
+        }
+        if (attendanceChildren.length > 0) {
+          items.push({
+            key: "attendance-sub",
+            icon: <CheckSquareOutlined />,
+            label: "Attendance",
+            children: attendanceChildren,
+          });
+        }
       }
       if (isFeatureEnabled("exams", "marksEntry")) {
         items.push({
@@ -374,11 +414,31 @@ export default function DashboardLayout({ children }) {
         });
       }
       if (isFeatureEnabled("attendance", "studentParentView")) {
-        items.push({
-          key: "/dashboard/attendance",
-          icon: <CheckSquareOutlined />,
-          label: <Link href="/dashboard/attendance">Attendance Monitor</Link>,
-        });
+        const attendanceChildren = [];
+        if (isFeatureEnabled("attendance", "fullDayAttendance")) {
+          attendanceChildren.push({
+            key: "/dashboard/attendance/daily",
+            label: <Link href="/dashboard/attendance/daily">Daily Roll Call</Link>,
+          });
+        }
+        if (isFeatureEnabled("attendance", "subjectWiseAttendance")) {
+          attendanceChildren.push({
+            key: "/dashboard/attendance/lectures",
+            label: (
+              <Link href="/dashboard/attendance/lectures">
+                Lecture & Subject Log
+              </Link>
+            ),
+          });
+        }
+        if (attendanceChildren.length > 0) {
+          items.push({
+            key: "attendance-sub",
+            icon: <CheckSquareOutlined />,
+            label: "Attendance",
+            children: attendanceChildren,
+          });
+        }
       }
       if (isFeatureEnabled("fees")) {
         items.push({
@@ -410,11 +470,31 @@ export default function DashboardLayout({ children }) {
         });
       }
       if (isFeatureEnabled("attendance", "studentParentView")) {
-        items.push({
-          key: "/dashboard/attendance",
-          icon: <CheckSquareOutlined />,
-          label: <Link href="/dashboard/attendance">My Attendance</Link>,
-        });
+        const attendanceChildren = [];
+        if (isFeatureEnabled("attendance", "fullDayAttendance")) {
+          attendanceChildren.push({
+            key: "/dashboard/attendance/daily",
+            label: <Link href="/dashboard/attendance/daily">Daily Roll Call</Link>,
+          });
+        }
+        if (isFeatureEnabled("attendance", "subjectWiseAttendance")) {
+          attendanceChildren.push({
+            key: "/dashboard/attendance/lectures",
+            label: (
+              <Link href="/dashboard/attendance/lectures">
+                Lecture & Subject Log
+              </Link>
+            ),
+          });
+        }
+        if (attendanceChildren.length > 0) {
+          items.push({
+            key: "attendance-sub",
+            icon: <CheckSquareOutlined />,
+            label: "Attendance",
+            children: attendanceChildren,
+          });
+        }
       }
       if (isFeatureEnabled("academics", "timetable")) {
         items.push({
@@ -554,6 +634,9 @@ export default function DashboardLayout({ children }) {
           theme="dark"
           mode="inline"
           selectedKeys={[pathname]}
+          defaultOpenKeys={
+            pathname?.startsWith("/dashboard/attendance") ? ["attendance-sub"] : []
+          }
           items={getMenuItems()}
           style={{ borderRight: 0, marginTop: 8 }}
         />
