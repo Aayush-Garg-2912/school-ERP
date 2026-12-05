@@ -12,6 +12,7 @@ const { runWithTenant } = require("../config/tenantManager");
 const ensureAllTenantModelsLoaded = () => {
   require("../models/AcademicYear");
   require("../models/Attendance");
+  require("../models/SubjectAttendance");
   require("../models/Class");
   require("../models/ClassSubject");
   require("../models/Exam");

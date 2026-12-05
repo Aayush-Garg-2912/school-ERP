@@ -103,24 +103,29 @@ const FEATURE_CATALOG = [
   {
     key: "attendance",
     name: "Attendance System",
-    description: "Daily classroom roll call, attendance history & student/parent logs",
+    description: "Full-day classroom roll call, subject-wise period attendance & student/parent logs",
     category: "Core Academics",
     coreRecommended: true,
     subFeatures: [
       {
-        key: "markAttendance",
-        name: "Daily Roll Call Marking",
-        description: "Allow designated Class Teachers to mark daily attendance",
+        key: "fullDayAttendance",
+        name: "Full Day Attendance",
+        description: "Daily Class-Teacher roll call attendance for the full school day",
+      },
+      {
+        key: "subjectWiseAttendance",
+        name: "Subject-Wise Attendance",
+        description: "Period / subject-level roll call by subject teachers with subject-wise % analytics",
       },
       {
         key: "attendanceHistory",
         name: "Attendance History & Audit",
-        description: "Date-wise attendance reports & read-only executive oversight",
+        description: "Date-wise & subject-wise attendance reports & executive oversight",
       },
       {
         key: "studentParentView",
         name: "Student & Parent Attendance View",
-        description: "Self-attendance view for students & child attendance for parents",
+        description: "Self-attendance view for students & child attendance monitor for parents",
       },
     ],
   },
@@ -391,10 +396,17 @@ const normalizeSchoolFeatures = (rawFeatures) => {
 
     const subMap = {};
     for (const sub of feat.subFeatures || []) {
-      subMap[sub.key] =
-        typeof incomingSub[sub.key] === "boolean"
-          ? incomingSub[sub.key]
-          : defaults[feat.key].subFeatures[sub.key];
+      if (typeof incomingSub[sub.key] === "boolean") {
+        subMap[sub.key] = incomingSub[sub.key];
+      } else if (
+        feat.key === "attendance" &&
+        sub.key === "fullDayAttendance" &&
+        typeof incomingSub.markAttendance === "boolean"
+      ) {
+        subMap[sub.key] = incomingSub.markAttendance;
+      } else {
+        subMap[sub.key] = defaults[feat.key].subFeatures[sub.key];
+      }
     }
 
     normalized[feat.key] = {

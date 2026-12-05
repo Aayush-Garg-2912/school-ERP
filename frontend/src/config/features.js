@@ -42,6 +42,14 @@ export function checkFeatureEnabled(user, featureKey, subFeatureKey = null) {
     if (Object.prototype.hasOwnProperty.call(feat.subFeatures, subFeatureKey)) {
       return Boolean(feat.subFeatures[subFeatureKey]);
     }
+    // Backward compatibility fallback for legacy markAttendance -> fullDayAttendance
+    if (
+      featureKey === "attendance" &&
+      subFeatureKey === "fullDayAttendance" &&
+      Object.prototype.hasOwnProperty.call(feat.subFeatures, "markAttendance")
+    ) {
+      return Boolean(feat.subFeatures.markAttendance);
+    }
   }
 
   return true;

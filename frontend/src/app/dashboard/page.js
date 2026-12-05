@@ -66,9 +66,14 @@ export default function DashboardPage() {
 
         // Fetch student data if student
         if (user?.role === "student") {
+          const attEndpoint = isFeatureEnabled("attendance", "fullDayAttendance")
+            ? "/attendance"
+            : isFeatureEnabled("attendance", "subjectWiseAttendance")
+            ? "/attendance/subject"
+            : null;
           const [attRes, stuRes] = await Promise.all([
-            isFeatureEnabled("attendance", "studentParentView")
-              ? api.get("/attendance").catch(() => ({ data: { success: false } }))
+            isFeatureEnabled("attendance", "studentParentView") && attEndpoint
+              ? api.get(attEndpoint).catch(() => ({ data: { success: false } }))
               : Promise.resolve({ data: { success: false } }),
             user?.student && isFeatureEnabled("students")
               ? api.get(`/students/${typeof user.student === "object" ? user.student._id : user.student}`).catch(() => ({ data: { success: false } }))
