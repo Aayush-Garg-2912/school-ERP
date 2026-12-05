@@ -54,6 +54,43 @@ const schoolSchema = new mongoose.Schema(
       default: "Enterprise (All Features)",
     },
 
+    subscription: {
+      billingCycle: {
+        type: String,
+        enum: ["monthly", "quarterly", "half_yearly", "yearly", "custom", "trial"],
+        default: "yearly",
+      },
+      planAmount: {
+        type: Number,
+        default: 0,
+      },
+      startDate: {
+        type: Date,
+        default: null,
+      },
+      endDate: {
+        type: Date,
+        default: null,
+      },
+      autoRenew: {
+        type: Boolean,
+        default: false,
+      },
+      status: {
+        type: String,
+        enum: ["active", "trial", "grace", "expired", "cancelled"],
+        default: "active",
+      },
+      lastPaymentDate: {
+        type: Date,
+        default: null,
+      },
+      lastPaymentAmount: {
+        type: Number,
+        default: 0,
+      },
+    },
+
     maxStudents: {
       type: Number,
       default: 5000,

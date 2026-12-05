@@ -13,6 +13,10 @@ const {
   toggleSingleSchoolFeature,
   resetSchoolUserPassword,
   createSchoolUser,
+  getSubscriptionsDashboard,
+  recordSubscriptionPayment,
+  updateSchoolSubscription,
+  deleteSubscriptionPayment,
 } = require("../controllers/superAdmin.controller");
 const { protect } = require("../middleware/auth.middleware");
 const { allowRoles } = require("../middleware/roleMiddleware");
@@ -50,6 +54,24 @@ router.post(
   "/schools/:id/users/:userId/reset-password",
   ...superAdminOnly,
   resetSchoolUserPassword
+);
+
+// School Subscriptions & Billing Ledger
+router.get("/subscriptions", ...superAdminOnly, getSubscriptionsDashboard);
+router.post(
+  "/subscriptions/payments",
+  ...superAdminOnly,
+  recordSubscriptionPayment
+);
+router.put(
+  "/subscriptions/schools/:schoolId",
+  ...superAdminOnly,
+  updateSchoolSubscription
+);
+router.delete(
+  "/subscriptions/payments/:paymentId",
+  ...superAdminOnly,
+  deleteSubscriptionPayment
 );
 
 module.exports = router;

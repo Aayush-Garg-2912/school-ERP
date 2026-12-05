@@ -119,6 +119,15 @@ export default function DashboardLayout({ children }) {
           label: <Link href="/dashboard/super-admin">Schools & Feature Control</Link>,
         },
         {
+          key: "/dashboard/super-admin/subscriptions",
+          icon: <DollarOutlined style={{ color: "#10b981" }} />,
+          label: (
+            <Link href="/dashboard/super-admin/subscriptions">
+              Subscriptions & Billing
+            </Link>
+          ),
+        },
+        {
           key: "/dashboard",
           icon: <DashboardOutlined />,
           label: <Link href="/dashboard">Platform Overview</Link>,

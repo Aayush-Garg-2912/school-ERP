@@ -7,6 +7,7 @@ const Teacher = require("../models/Teacher");
 const FeePayment = require("../models/FeePayment");
 const AcademicYear = require("../models/AcademicYear");
 const AuthDirectory = require("../models/AuthDirectory");
+const SchoolSubscriptionPayment = require("../models/SchoolSubscriptionPayment");
 const { hashPassword } = require("../utils/password");
 const {
   FEATURE_CATALOG,
@@ -1168,6 +1169,393 @@ const createSchoolUser = async (req, res) => {
   }
 };
 
+// Helper to add months to a Date cleanly for billing cycles
+const computeCycleEndDate = (startDate, billingCycle) => {
+  const start = new Date(startDate);
+  const end = new Date(start);
+  if (billingCycle === "monthly") end.setMonth(end.getMonth() + 1);
+  else if (billingCycle === "quarterly") end.setMonth(end.getMonth() + 3);
+  else if (billingCycle === "half_yearly") end.setMonth(end.getMonth() + 6);
+  else if (billingCycle === "yearly") end.setFullYear(end.getFullYear() + 1);
+  else if (billingCycle === "trial") end.setDate(end.getDate() + 14);
+  else end.setMonth(end.getMonth() + 1);
+  return end;
+};
+
+/**
+ * GET /api/super-admin/subscriptions
+ * Platform-wide subscription metrics, per-school active period state, and payment ledger
+ */
+const getSubscriptionsDashboard = async (req, res) => {
+  try {
+    const { schoolId, status, billingCycle } = req.query;
+
+    const paymentFilter = {};
+    if (schoolId) paymentFilter.school = schoolId;
+    if (status && status !== "all") paymentFilter.status = status;
+    if (billingCycle && billingCycle !== "all") {
+      paymentFilter.billingCycle = billingCycle;
+    }
+
+    const [schools, allPayments, filteredPayments] = await Promise.all([
+      School.find().select("-customMongoUri").sort({ createdAt: -1 }).lean(),
+      SchoolSubscriptionPayment.find().sort({ paymentDate: -1 }).lean(),
+      SchoolSubscriptionPayment.find(paymentFilter)
+        .populate("school", "name code email planName")
+        .populate("recordedBy", "name email")
+        .sort({ paymentDate: -1, createdAt: -1 }),
+    ]);
+
+    // Aggregate per-school totals from all payments
+    const paidStatsBySchool = new Map();
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    let totalRevenue = 0;
+    let revenueThisMonth = 0;
+    let pendingAmount = 0;
+    let paidCount = 0;
+
+    for (const p of allPayments) {
+      const sid = String(p.school);
+      if (!paidStatsBySchool.has(sid)) {
+        paidStatsBySchool.set(sid, {
+          totalPaid: 0,
+          paymentCount: 0,
+          lastPayment: null,
+        });
+      }
+      const bucket = paidStatsBySchool.get(sid);
+
+      if (p.status === "paid") {
+        totalRevenue += Number(p.amount) || 0;
+        paidCount++;
+        if (p.paymentDate && new Date(p.paymentDate) >= monthStart) {
+          revenueThisMonth += Number(p.amount) || 0;
+        }
+        bucket.totalPaid += Number(p.amount) || 0;
+        bucket.paymentCount++;
+        if (!bucket.lastPayment) bucket.lastPayment = p;
+      } else if (p.status === "pending") {
+        pendingAmount += Number(p.amount) || 0;
+      }
+    }
+
+    let activeSubscriptions = 0;
+    let expiringSoonCount = 0;
+    let expiredCount = 0;
+    let trialCount = 0;
+
+    const enrichedSchools = schools.map((s) => {
+      const sub = s.subscription || {};
+      const sid = String(s._id);
+      const stats = paidStatsBySchool.get(sid) || {
+        totalPaid: 0,
+        paymentCount: 0,
+        lastPayment: null,
+      };
+
+      const endDate = sub.endDate ? new Date(sub.endDate) : null;
+      const startDate = sub.startDate ? new Date(sub.startDate) : null;
+      let daysRemaining = null;
+      let computedStatus = "not_configured";
+
+      if (endDate) {
+        const diffMs = endDate.getTime() - todayStart.getTime();
+        daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+        if (sub.status === "cancelled") {
+          computedStatus = "cancelled";
+        } else if (daysRemaining < 0 || sub.status === "expired") {
+          computedStatus = "expired";
+          expiredCount++;
+        } else if (sub.status === "trial") {
+          computedStatus = "trial";
+          trialCount++;
+          activeSubscriptions++;
+          if (daysRemaining <= 15) expiringSoonCount++;
+        } else if (daysRemaining <= 15) {
+          computedStatus = "expiring_soon";
+          expiringSoonCount++;
+          activeSubscriptions++;
+        } else {
+          computedStatus = "active";
+          activeSubscriptions++;
+        }
+      } else if (sub.status === "trial") {
+        computedStatus = "trial";
+        trialCount++;
+      }
+
+      return {
+        _id: s._id,
+        name: s.name,
+        code: s.code,
+        email: s.email,
+        phone: s.phone,
+        isActive: s.isActive !== false,
+        planName: s.planName || "Enterprise (All Features)",
+        maxStudents: s.maxStudents || 5000,
+        subscription: {
+          billingCycle: sub.billingCycle || "yearly",
+          planAmount: sub.planAmount ?? 0,
+          startDate,
+          endDate,
+          autoRenew: Boolean(sub.autoRenew),
+          status: sub.status || "active",
+          lastPaymentDate: sub.lastPaymentDate || stats.lastPayment?.paymentDate || null,
+          lastPaymentAmount: sub.lastPaymentAmount || stats.lastPayment?.amount || 0,
+        },
+        daysRemaining,
+        computedStatus,
+        totalPaid: stats.totalPaid,
+        paymentCount: stats.paymentCount,
+        lastPayment: stats.lastPayment,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        summary: {
+          totalRevenue,
+          revenueThisMonth,
+          pendingAmount,
+          paidTransactions: paidCount,
+          totalTransactions: allPayments.length,
+          totalSchools: schools.length,
+          activeSubscriptions,
+          expiringSoonCount,
+          expiredCount,
+          trialCount,
+        },
+        schools: enrichedSchools,
+        payments: filteredPayments,
+      },
+    });
+  } catch (error) {
+    console.error("Get Subscriptions Dashboard Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load subscription & billing data",
+    });
+  }
+};
+
+/**
+ * POST /api/super-admin/subscriptions/payments
+ * Record a school subscription payment and update the school's active period
+ */
+const recordSubscriptionPayment = async (req, res) => {
+  try {
+    const {
+      schoolId,
+      planName,
+      billingCycle = "yearly",
+      amount,
+      paymentDate,
+      periodStart,
+      periodEnd,
+      paymentMethod = "upi",
+      transactionRef = "",
+      status = "paid",
+      notes = "",
+      updateSchoolPlan = true,
+    } = req.body;
+
+    if (!schoolId || amount === undefined || amount === null) {
+      return res.status(400).json({
+        success: false,
+        message: "School and payment amount are required",
+      });
+    }
+
+    const school = await School.findById(schoolId);
+    if (!school) {
+      return res.status(404).json({
+        success: false,
+        message: "School not found",
+      });
+    }
+
+    const numericAmount = Number(amount);
+    if (Number.isNaN(numericAmount) || numericAmount < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Amount must be a valid non-negative number",
+      });
+    }
+
+    const paidAt = paymentDate ? new Date(paymentDate) : new Date();
+    const start = periodStart ? new Date(periodStart) : new Date(paidAt);
+    const end = periodEnd ? new Date(periodEnd) : computeCycleEndDate(start, billingCycle);
+
+    if (end <= start) {
+      return res.status(400).json({
+        success: false,
+        message: "Period End Date must be after Period Start Date",
+      });
+    }
+
+    const year = paidAt.getFullYear();
+    const randSuffix = Math.floor(1000 + Math.random() * 9000);
+    const invoiceNumber = `INV-${year}-${Date.now().toString().slice(-5)}${randSuffix}`;
+
+    const resolvedPlanName = (planName && planName.trim()) || school.planName || "Enterprise (All Features)";
+
+    const payment = await SchoolSubscriptionPayment.create({
+      school: school._id,
+      invoiceNumber,
+      planName: resolvedPlanName,
+      billingCycle,
+      amount: numericAmount,
+      paymentDate: paidAt,
+      periodStart: start,
+      periodEnd: end,
+      paymentMethod,
+      transactionRef: transactionRef.trim(),
+      status,
+      notes: notes.trim(),
+      recordedBy: req.user._id,
+    });
+
+    if (updateSchoolPlan && status === "paid") {
+      school.planName = resolvedPlanName;
+      school.subscription = {
+        ...(school.subscription || {}),
+        billingCycle,
+        planAmount: numericAmount,
+        startDate: start,
+        endDate: end,
+        status: billingCycle === "trial" ? "trial" : "active",
+        lastPaymentDate: paidAt,
+        lastPaymentAmount: numericAmount,
+      };
+      await school.save();
+    }
+
+    const populated = await SchoolSubscriptionPayment.findById(payment._id)
+      .populate("school", "name code email planName")
+      .populate("recordedBy", "name email");
+
+    return res.status(201).json({
+      success: true,
+      message: `Recorded ${status} payment (${invoiceNumber}) for '${school.name}'`,
+      data: {
+        payment: populated,
+      },
+    });
+  } catch (error) {
+    console.error("Record Subscription Payment Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to record subscription payment",
+    });
+  }
+};
+
+/**
+ * PUT /api/super-admin/subscriptions/schools/:schoolId
+ * Update a school's subscription period, billing cycle, plan, or status directly
+ */
+const updateSchoolSubscription = async (req, res) => {
+  try {
+    const { schoolId } = req.params;
+    const {
+      planName,
+      billingCycle,
+      planAmount,
+      startDate,
+      endDate,
+      autoRenew,
+      status,
+    } = req.body;
+
+    const school = await School.findById(schoolId);
+    if (!school) {
+      return res.status(404).json({
+        success: false,
+        message: "School not found",
+      });
+    }
+
+    if (planName !== undefined && String(planName).trim()) {
+      school.planName = String(planName).trim();
+    }
+
+    const currentSub = school.subscription || {};
+    school.subscription = {
+      billingCycle: billingCycle || currentSub.billingCycle || "yearly",
+      planAmount:
+        planAmount !== undefined ? Number(planAmount) : currentSub.planAmount ?? 0,
+      startDate:
+        startDate !== undefined
+          ? startDate
+            ? new Date(startDate)
+            : null
+          : currentSub.startDate || null,
+      endDate:
+        endDate !== undefined
+          ? endDate
+            ? new Date(endDate)
+            : null
+          : currentSub.endDate || null,
+      autoRenew:
+        autoRenew !== undefined ? Boolean(autoRenew) : Boolean(currentSub.autoRenew),
+      status: status || currentSub.status || "active",
+      lastPaymentDate: currentSub.lastPaymentDate || null,
+      lastPaymentAmount: currentSub.lastPaymentAmount || 0,
+    };
+
+    await school.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Subscription settings updated for '${school.name}'`,
+      data: {
+        school: formatSchoolForSuperAdmin(school.toObject()),
+      },
+    });
+  } catch (error) {
+    console.error("Update School Subscription Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update school subscription",
+    });
+  }
+};
+
+/**
+ * DELETE /api/super-admin/subscriptions/payments/:paymentId
+ */
+const deleteSubscriptionPayment = async (req, res) => {
+  try {
+    const payment = await SchoolSubscriptionPayment.findById(
+      req.params.paymentId
+    );
+    if (!payment) {
+      return res.status(404).json({
+        success: false,
+        message: "Payment record not found",
+      });
+    }
+
+    await payment.deleteOne();
+
+    return res.status(200).json({
+      success: true,
+      message: "Subscription payment record deleted",
+    });
+  } catch (error) {
+    console.error("Delete Subscription Payment Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete subscription payment",
+    });
+  }
+};
+
 module.exports = {
   getFeatureCatalog,
   testDatabaseConnection,
@@ -1182,4 +1570,8 @@ module.exports = {
   toggleSingleSchoolFeature,
   resetSchoolUserPassword,
   createSchoolUser,
+  getSubscriptionsDashboard,
+  recordSubscriptionPayment,
+  updateSchoolSubscription,
+  deleteSubscriptionPayment,
 };
