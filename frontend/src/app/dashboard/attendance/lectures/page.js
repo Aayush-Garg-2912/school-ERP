@@ -65,6 +65,13 @@ const STATUS_TAG_MAP = {
 
 const PERIOD_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 
+const formatInstructorName = (m) => {
+  if (!m) return "-";
+  if (m.name) return m.name;
+  const fullName = [m.firstName, m.lastName].filter(Boolean).join(" ");
+  return fullName || m.employeeId || "-";
+};
+
 // ==========================================
 // 1. STUDENT LECTURE & SUBJECT ATTENDANCE VIEW
 // ==========================================
@@ -188,7 +195,7 @@ function StudentLectureAttendanceView({ user }) {
       title: "Instructor",
       dataIndex: "markedBy",
       key: "markedBy",
-      render: (m) => m?.name || "-",
+      render: (m) => formatInstructorName(m),
     },
     {
       title: "Remarks",
@@ -209,8 +216,10 @@ function StudentLectureAttendanceView({ user }) {
           <Text type="secondary">
             {studentProfile
               ? `${studentProfile.firstName} ${studentProfile.lastName} • ${
-                  studentProfile.currentClass?.name || ""
-                } ${studentProfile.currentSection?.name || ""}`
+                  studentProfile.class?.name || studentProfile.currentClass?.name || ""
+                } ${
+                  studentProfile.section?.name || studentProfile.currentSection?.name || ""
+                }`
               : "Per-lecture attendance breakdown across your enrolled subjects"}
           </Text>
         </Col>
@@ -379,10 +388,16 @@ function ParentLectureAttendanceView() {
       .get("/parents/me/children")
       .then((res) => {
         if (res.data?.success) {
-          const list = res.data.data?.children || res.data.data || [];
-          setChildren(list);
-          if (list.length > 0) {
-            setSelectedChildId(list[0]._id);
+          const rawList =
+            res.data.data?.students ||
+            res.data.data?.children ||
+            (Array.isArray(res.data.data) ? res.data.data : []);
+          const normalized = rawList
+            .map((item) => item?.student || item)
+            .filter((s) => s && s._id);
+          setChildren(normalized);
+          if (normalized.length > 0) {
+            setSelectedChildId(normalized[0]._id);
           }
         }
       })
@@ -458,7 +473,7 @@ function ParentLectureAttendanceView() {
       title: "Instructor",
       dataIndex: "markedBy",
       key: "markedBy",
-      render: (m) => m?.name || "-",
+      render: (m) => formatInstructorName(m),
     },
     {
       title: "Remarks",
@@ -491,7 +506,8 @@ function ParentLectureAttendanceView() {
               >
                 {children.map((c) => (
                   <Option key={c._id} value={c._id}>
-                    {c.firstName} {c.lastName} ({c.currentClass?.name || ""})
+                    {c.firstName} {c.lastName} (
+                    {c.class?.name || c.currentClass?.name || ""})
                   </Option>
                 ))}
               </Select>
@@ -633,13 +649,18 @@ function AdminTeacherLectureAttendanceView() {
       .get("/academic-years")
       .then((res) => {
         if (res.data?.success) {
-          const list = res.data.data || [];
+          const raw = res.data.data;
+          const list = Array.isArray(raw) ? raw : raw?.academicYears || [];
           setAcademicYears(list);
           const current = list.find((y) => y.isCurrent) || list[0];
           if (current) setSelectedYear(current._id);
         }
       })
-      .catch(() => message.error("Failed to fetch academic years"));
+      .catch((err) =>
+        message.error(
+          err.response?.data?.message || "Failed to fetch academic years"
+        )
+      );
   }, []);
 
   // Fetch Classes for selected Academic Year
@@ -649,12 +670,15 @@ function AdminTeacherLectureAttendanceView() {
       .get(`/classes?academicYear=${selectedYear}`)
       .then((res) => {
         if (res.data?.success) {
-          const clsList = res.data.data || [];
+          const raw = res.data.data;
+          const clsList = Array.isArray(raw) ? raw : raw?.classes || [];
           setClasses(clsList);
           setSelectedClass(clsList[0]?._id || null);
         }
       })
-      .catch(() => message.error("Failed to fetch classes"));
+      .catch((err) =>
+        message.error(err.response?.data?.message || "Failed to fetch classes")
+      );
   }, [selectedYear]);
 
   // Fetch Sections when Class changes
@@ -668,12 +692,15 @@ function AdminTeacherLectureAttendanceView() {
       .get(`/sections?classId=${selectedClass}`)
       .then((res) => {
         if (res.data?.success) {
-          const secList = res.data.data || [];
+          const raw = res.data.data;
+          const secList = Array.isArray(raw) ? raw : raw?.sections || [];
           setSections(secList);
           setSelectedSection(secList[0]?._id || null);
         }
       })
-      .catch(() => message.error("Failed to fetch sections"));
+      .catch((err) =>
+        message.error(err.response?.data?.message || "Failed to fetch sections")
+      );
   }, [selectedClass]);
 
   // Fetch Subject Context for Class + Section
@@ -732,7 +759,10 @@ function AdminTeacherLectureAttendanceView() {
         ),
       ]);
 
-      const stuList = stuRes.data?.data?.students || stuRes.data?.data || [];
+      const rawStudents = stuRes.data?.data;
+      const stuList = Array.isArray(rawStudents)
+        ? rawStudents
+        : rawStudents?.students || [];
       const existing = attRes.data?.data?.attendance || [];
       const existingMap = {};
       existing.forEach((rec) => {
@@ -981,7 +1011,7 @@ function AdminTeacherLectureAttendanceView() {
       title: "Marked By",
       dataIndex: "markedBy",
       key: "markedBy",
-      render: (m) => m?.name || "-",
+      render: (m) => formatInstructorName(m),
     },
   ];
 
