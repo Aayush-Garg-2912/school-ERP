@@ -562,78 +562,81 @@ export default function SuperAdminPortalPage() {
     {
       title: "School / Institution",
       key: "school",
+      width: 260,
       render: (_, r) => (
-        <div>
-          <Space>
+        <div style={{ minWidth: 0 }}>
+          <Space size={6} wrap>
             <BankOutlined style={{ color: "#1677ff" }} />
-            <Text strong style={{ fontSize: 15 }}>
+            <Text strong style={{ fontSize: 14 }}>
               {r.name}
             </Text>
-            <Tag color="blue">{r.code}</Tag>
+            <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+              {r.code}
+            </Tag>
           </Space>
           <div style={{ marginTop: 4 }}>
             <Text type="secondary" style={{ fontSize: 12 }}>
-              {r.email || "No email"} {r.phone ? `• ${r.phone}` : ""} • Session: {r.currentAcademicYear || "2026-27"}
+              {r.email || "No email"}
+              {r.phone ? ` • ${r.phone}` : ""}
+            </Text>
+            <br />
+            <Text type="secondary" style={{ fontSize: 11 }}>
+              Session: {r.currentAcademicYear || "2026-27"}
             </Text>
           </div>
         </div>
       ),
     },
     {
-      title: "Subscription / Plan",
-      key: "plan",
+      title: "Plan & Database",
+      key: "planAndDb",
+      width: 210,
       render: (_, r) => (
-        <div>
-          <Tag color={r.planName?.includes("Enterprise") ? "purple" : "cyan"}>
-            {r.planName || "Enterprise (All Features)"}
-          </Tag>
-          <div style={{ fontSize: 11, color: "#8c8c8c", marginTop: 4 }}>
-            Max Cap: {r.maxStudents || 5000} students
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: "Database",
-      key: "database",
-      width: 190,
-      render: (_, r) =>
-        r.dbMode === "dedicated" ? (
+        <Space direction="vertical" size={4} style={{ width: "100%" }}>
           <div>
-            <Tag
-              color={r.dbStatus === "error" ? "error" : "success"}
-              icon={<DatabaseOutlined />}
-            >
-              Dedicated MongoDB
+            <Tag color={r.planName?.includes("Enterprise") ? "purple" : "cyan"}>
+              {r.planName || "Enterprise (All Features)"}
             </Tag>
-            <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-              {r.dbClusterLabel || "Custom Atlas URI"}
-            </div>
+            <Text type="secondary" style={{ fontSize: 11, display: "block" }}>
+              Cap: {r.maxStudents || 5000} students
+            </Text>
           </div>
-        ) : (
           <div>
-            <Tag icon={<DatabaseOutlined />}>Platform Shared DB</Tag>
+            {r.dbMode === "dedicated" ? (
+              <Tooltip title={r.dbClusterLabel || "Custom Atlas URI"}>
+                <Tag
+                  color={r.dbStatus === "error" ? "error" : "success"}
+                  icon={<DatabaseOutlined />}
+                >
+                  Dedicated DB
+                </Tag>
+              </Tooltip>
+            ) : (
+              <Tag icon={<DatabaseOutlined />}>Shared DB</Tag>
+            )}
           </div>
-        ),
+        </Space>
+      ),
     },
     {
       title: "Campus Metrics",
       key: "metrics",
+      width: 150,
       render: (_, r) => (
-        <Space size="small" wrap>
-          <Tag icon={<UserOutlined />} color="geekblue">
+        <Space direction="vertical" size={4}>
+          <Tag icon={<UserOutlined />} color="geekblue" style={{ margin: 0 }}>
             {r.stats?.students || 0} Students
           </Tag>
-          <Tag icon={<TeamOutlined />} color="green">
+          <Tag icon={<TeamOutlined />} color="green" style={{ margin: 0 }}>
             {r.stats?.teachers || 0} Teachers
           </Tag>
         </Space>
       ),
     },
     {
-      title: "Active Features & Sub-Features",
+      title: "Features Enabled",
       key: "features",
-      width: 230,
+      width: 200,
       render: (_, r) => {
         const usage = r.featureUsage || {
           enabledFeatures: 0,
@@ -647,19 +650,29 @@ export default function SuperAdminPortalPage() {
             : 100;
         return (
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                fontSize: 12,
+                marginBottom: 4,
+              }}
+            >
               <Text strong>
-                {usage.enabledFeatures}/{usage.totalFeatures} Modules
+                {usage.enabledFeatures}/{usage.totalFeatures} Mod
               </Text>
               <Text type="secondary">
-                {usage.enabledSubFeatures}/{usage.totalSubFeatures} Sub-features
+                {usage.enabledSubFeatures}/{usage.totalSubFeatures} Sub
               </Text>
             </div>
             <Progress
               percent={pct}
               size="small"
               showInfo={false}
-              strokeColor={pct === 100 ? "#52c41a" : pct > 50 ? "#1677ff" : "#faad14"}
+              strokeColor={
+                pct === 100 ? "#52c41a" : pct > 50 ? "#1677ff" : "#faad14"
+              }
             />
           </div>
         );
@@ -668,7 +681,8 @@ export default function SuperAdminPortalPage() {
     {
       title: "Status",
       key: "status",
-      width: 120,
+      width: 110,
+      align: "center",
       render: (_, r) => (
         <Popconfirm
           title={
@@ -689,16 +703,16 @@ export default function SuperAdminPortalPage() {
     {
       title: "Controls",
       key: "actions",
-      width: 340,
+      width: 240,
       render: (_, r) => (
-        <Space wrap>
+        <Space size={6} wrap={false}>
           <Button
             type="primary"
             icon={<SlidersOutlined />}
             size="small"
             onClick={() => openFeatureDrawer(r)}
           >
-            Features ({r.featureUsage?.enabledFeatures ?? "-"}/{r.featureUsage?.totalFeatures ?? "-"})
+            Features
           </Button>
           <Tooltip title="Configure Dedicated MongoDB URI">
             <Button
@@ -841,122 +855,144 @@ export default function SuperAdminPortalPage() {
   });
 
   return (
-    <div style={{ maxWidth: 1400, margin: "0 auto", paddingBottom: 40 }}>
+    <div style={{ width: "100%", maxWidth: 1380, margin: "0 auto", paddingBottom: 32 }}>
       {/* Hero Banner */}
       <Card
         style={{
-          marginBottom: 24,
+          marginBottom: 20,
           borderRadius: 14,
           background: "linear-gradient(135deg, #0f172a 0%, #312e81 55%, #4338ca 100%)",
           color: "#fff",
           border: "none",
         }}
-        styles={{ body: { padding: "28px 32px" } }}
+        styles={{ body: { padding: "24px 28px" } }}
       >
-        <Row justify="space-between" align="middle" gutter={[16, 16]}>
-          <Col xs={24} md={16}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 16,
+          }}
+        >
+          <div style={{ flex: "1 1 420px", minWidth: 0 }}>
             <Tag color="gold" icon={<CrownOutlined />} style={{ fontWeight: 700, marginBottom: 8 }}>
               PLATFORM SUPER ADMIN PORTAL
             </Tag>
-            <Title level={2} style={{ color: "#fff", margin: 0 }}>
+            <Title level={3} style={{ color: "#fff", margin: 0 }}>
               Multi-School Feature & Tenant Control Center
             </Title>
-            <Paragraph style={{ color: "rgba(255,255,255,0.82)", margin: "8px 0 0", fontSize: 14 }}>
-              Manage all registered educational institutions from one unified console. Dynamically toggle top-level modules and granular sub-features ON or OFF independently for every school.
+            <Paragraph style={{ color: "rgba(255,255,255,0.82)", margin: "6px 0 0", fontSize: 13 }}>
+              Manage registered schools, isolated MongoDB databases, and module/sub-feature permissions independently from one console.
             </Paragraph>
-          </Col>
-          <Col xs={24} md={8} style={{ textAlign: "right" }}>
-            <Space wrap>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={fetchAllData}
-                loading={loading}
-                ghost
-                style={{ color: "#fff", borderColor: "rgba(255,255,255,0.4)" }}
-              >
-                Refresh
-              </Button>
-              <Button
-                type="primary"
-                size="large"
-                icon={<PlusOutlined />}
-                onClick={() => {
-                  createForm.resetFields();
-                  setCreateDbMode("shared");
-                  setCreateTestStatus(null);
-                  createForm.setFieldsValue({
-                    preset: "all",
-                    dbMode: "shared",
-                    currentAcademicYear: "2026-27",
-                    maxStudents: 5000,
-                  });
-                  setCreateModalOpen(true);
-                }}
-                style={{
-                  background: "#f59e0b",
-                  borderColor: "#f59e0b",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                }}
-              >
-                Onboard New School
-              </Button>
-            </Space>
-          </Col>
-        </Row>
+          </div>
+          <Space wrap style={{ flexShrink: 0 }}>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={fetchAllData}
+              loading={loading}
+              ghost
+              style={{ color: "#fff", borderColor: "rgba(255,255,255,0.4)" }}
+            >
+              Refresh
+            </Button>
+            <Button
+              type="primary"
+              size="large"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                createForm.resetFields();
+                setCreateDbMode("shared");
+                setCreateTestStatus(null);
+                createForm.setFieldsValue({
+                  preset: "all",
+                  dbMode: "shared",
+                  currentAcademicYear: "2026-27",
+                  maxStudents: 5000,
+                });
+                setCreateModalOpen(true);
+              }}
+              style={{
+                background: "#f59e0b",
+                borderColor: "#f59e0b",
+                color: "#0f172a",
+                fontWeight: 700,
+              }}
+            >
+              Onboard New School
+            </Button>
+          </Space>
+        </div>
       </Card>
 
       {/* Platform KPI Row */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+      <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          <Card
+            bordered={false}
+            style={{ height: "100%", borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}
+            styles={{ body: { height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" } }}
+          >
             <Statistic
               title="Total Registered Schools"
               value={overview?.totalSchools || 0}
               prefix={<BankOutlined style={{ color: "#4338ca" }} />}
               valueStyle={{ fontWeight: 700, color: "#1e1b4b" }}
             />
-            <div style={{ marginTop: 8 }}>
+            <div style={{ marginTop: 10 }}>
               <Tag color="success">{overview?.activeSchools || 0} Active</Tag>
               <Tag color="error">{overview?.suspendedSchools || 0} Suspended</Tag>
             </div>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          <Card
+            bordered={false}
+            style={{ height: "100%", borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}
+            styles={{ body: { height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" } }}
+          >
             <Statistic
               title="Total Platform Students"
               value={overview?.totalStudents || 0}
               prefix={<UserOutlined style={{ color: "#1677ff" }} />}
               valueStyle={{ fontWeight: 700 }}
             />
-            <Text type="secondary" style={{ fontSize: 12 }}>
+            <Text type="secondary" style={{ fontSize: 12, marginTop: 10 }}>
               Across all active institutions
             </Text>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          <Card
+            bordered={false}
+            style={{ height: "100%", borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}
+            styles={{ body: { height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" } }}
+          >
             <Statistic
               title="Total Faculty & Staff"
               value={overview?.totalTeachers || 0}
               prefix={<TeamOutlined style={{ color: "#10b981" }} />}
               valueStyle={{ fontWeight: 700 }}
             />
-            <Text type="secondary" style={{ fontSize: 12 }}>
+            <Text type="secondary" style={{ fontSize: 12, marginTop: 10 }}>
               {overview?.totalUsers || 0} total portal accounts
             </Text>
           </Card>
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <Card bordered={false} style={{ borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>
+          <Card
+            bordered={false}
+            style={{ height: "100%", borderRadius: 12, boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}
+            styles={{ body: { height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between" } }}
+          >
             <Statistic
               title="Total Fees Processed"
               value={overview?.totalFeesCollected || 0}
               prefix="₹"
               valueStyle={{ fontWeight: 700, color: "#059669" }}
             />
-            <Text type="secondary" style={{ fontSize: 12 }}>
+            <Text type="secondary" style={{ fontSize: 12, marginTop: 10 }}>
               {overview?.totalPaymentTransactions || 0} completed transactions
             </Text>
           </Card>
@@ -967,13 +1003,13 @@ export default function SuperAdminPortalPage() {
       <Card bordered={false} style={{ borderRadius: 12, boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
         <Tabs
           defaultActiveKey="schools"
-          size="large"
+          size="middle"
           items={[
             {
               key: "schools",
               label: (
                 <span>
-                  <BankOutlined /> All Schools & Feature Plans ({schools.length})
+                  <BankOutlined /> Schools & Feature Plans ({schools.length})
                 </span>
               ),
               children: (
@@ -994,7 +1030,7 @@ export default function SuperAdminPortalPage() {
                         prefix={<SearchOutlined />}
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
-                        style={{ width: 290 }}
+                        style={{ width: 280 }}
                         allowClear
                       />
                       <Select
@@ -1007,8 +1043,8 @@ export default function SuperAdminPortalPage() {
                         <Option value="suspended">Suspended Only</Option>
                       </Select>
                     </Space>
-                    <Text type="secondary">
-                      Click <strong>Features</strong> on any school row to configure its modules & sub-features
+                    <Text type="secondary" style={{ fontSize: 13 }}>
+                      Click <strong>Features</strong> on any row to configure modules & sub-features
                     </Text>
                   </div>
 
@@ -1018,7 +1054,7 @@ export default function SuperAdminPortalPage() {
                     rowKey="_id"
                     loading={loading}
                     pagination={{ pageSize: 10 }}
-                    scroll={{ x: 900 }}
+                    scroll={{ x: 1120 }}
                   />
                 </div>
               ),
@@ -1027,7 +1063,7 @@ export default function SuperAdminPortalPage() {
               key: "matrix",
               label: (
                 <span>
-                  <AppstoreOutlined /> School-to-Feature Matrix (Live Toggle)
+                  <AppstoreOutlined /> Feature Matrix
                 </span>
               ),
               children: (
@@ -1044,7 +1080,7 @@ export default function SuperAdminPortalPage() {
                     dataSource={matrixRows}
                     loading={loading}
                     pagination={false}
-                    scroll={{ x: Math.max(750, 320 + schools.length * 160) }}
+                    scroll={{ x: Math.max(750, 320 + schools.length * 160), y: 540 }}
                     bordered
                     size="small"
                   />
@@ -1055,7 +1091,7 @@ export default function SuperAdminPortalPage() {
               key: "adoption",
               label: (
                 <span>
-                  <CheckSquareOutlined /> Platform Feature Catalog & Adoption
+                  <CheckSquareOutlined /> Feature Catalog
                 </span>
               ),
               children: (
@@ -1079,34 +1115,60 @@ export default function SuperAdminPortalPage() {
                             borderRadius: 10,
                             border: "1px solid #e2e8f0",
                           }}
+                          styles={{
+                            body: {
+                              height: "100%",
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                            },
+                          }}
                         >
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                            <div>
-                              <Tag color="blue" style={{ marginBottom: 6 }}>
-                                {feat.category}
+                          <div>
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "flex-start",
+                                gap: 8,
+                              }}
+                            >
+                              <div style={{ minWidth: 0 }}>
+                                <Tag color="blue" style={{ marginBottom: 6 }}>
+                                  {feat.category}
+                                </Tag>
+                                <Title level={5} style={{ margin: 0 }}>
+                                  {feat.name}
+                                </Title>
+                              </div>
+                              <Tag color="green" style={{ flexShrink: 0 }}>
+                                {adoption?.enabledCount || 0}/{adoption?.totalSchools || 0} Schools
                               </Tag>
-                              <Title level={5} style={{ margin: 0 }}>
-                                {feat.name}
-                              </Title>
                             </div>
-                            <Tag color="green">
-                              {adoption?.enabledCount || 0} / {adoption?.totalSchools || 0} Schools
-                            </Tag>
+                            <Paragraph type="secondary" style={{ fontSize: 12, marginTop: 8, marginBottom: 8 }}>
+                              {feat.description}
+                            </Paragraph>
+                            <Progress percent={pct} size="small" />
                           </div>
-                          <Paragraph type="secondary" style={{ fontSize: 12, marginTop: 6 }}>
-                            {feat.description}
-                          </Paragraph>
-                          <Progress percent={pct} size="small" />
-                          <Divider style={{ margin: "10px 0" }} />
-                          <Text strong style={{ fontSize: 12 }}>
-                            Sub-Features ({feat.subFeatures?.length || 0}):
-                          </Text>
-                          <div style={{ marginTop: 6 }}>
-                            {(feat.subFeatures || []).map((s) => (
-                              <Tag key={s.key} style={{ marginBottom: 4 }}>
-                                {s.name}
-                              </Tag>
-                            ))}
+                          <div>
+                            <Divider style={{ margin: "10px 0" }} />
+                            <Text strong style={{ fontSize: 12 }}>
+                              Sub-Features ({feat.subFeatures?.length || 0}):
+                            </Text>
+                            <div
+                              style={{
+                                marginTop: 8,
+                                display: "flex",
+                                flexWrap: "wrap",
+                                gap: 6,
+                              }}
+                            >
+                              {(feat.subFeatures || []).map((s) => (
+                                <Tag key={s.key} style={{ margin: 0 }}>
+                                  {s.name}
+                                </Tag>
+                              ))}
+                            </div>
                           </div>
                         </Card>
                       </Col>
@@ -1134,7 +1196,8 @@ export default function SuperAdminPortalPage() {
         }
         open={featureDrawerOpen}
         onClose={() => setFeatureDrawerOpen(false)}
-        width={860}
+        width={820}
+        styles={{ wrapper: { maxWidth: "95vw" } }}
         extra={
           <Space>
             <Button onClick={() => setFeatureDrawerOpen(false)}>Cancel</Button>
@@ -1314,10 +1377,11 @@ export default function SuperAdminPortalPage() {
                           <Col xs={24} sm={12} key={sub.key}>
                             <div
                               style={{
+                                height: "100%",
                                 display: "flex",
                                 justifyContent: "space-between",
                                 alignItems: "flex-start",
-                                gap: 10,
+                                gap: 12,
                                 padding: "10px 12px",
                                 borderRadius: 8,
                                 border: "1px solid #f0f0f0",
@@ -1326,7 +1390,7 @@ export default function SuperAdminPortalPage() {
                                 opacity: isParentOn ? 1 : 0.65,
                               }}
                             >
-                              <div>
+                              <div style={{ minWidth: 0 }}>
                                 <Text strong style={{ fontSize: 13 }}>
                                   {sub.name}
                                 </Text>
@@ -1337,6 +1401,7 @@ export default function SuperAdminPortalPage() {
                               </div>
                               <Switch
                                 size="small"
+                                style={{ flexShrink: 0, marginTop: 2 }}
                                 checked={isSubOn}
                                 onChange={(val) =>
                                   handleDraftSubToggle(feat.key, sub.key, val)
@@ -1575,36 +1640,36 @@ export default function SuperAdminPortalPage() {
       >
         <Form form={editForm} layout="vertical" onFinish={handleEditSchoolSubmit}>
           <Row gutter={16}>
-            <Col span={16}>
+            <Col xs={24} sm={16}>
               <Form.Item name="name" label="School Name" rules={[{ required: true }]}>
                 <Input />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item name="code" label="School Code" rules={[{ required: true }]}>
                 <Input />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="email" label="Email">
                 <Input />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="phone" label="Phone">
                 <Input />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="planName" label="Plan Label">
                 <Input />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="maxStudents" label="Max Students">
                 <InputNumber style={{ width: "100%" }} min={50} />
               </Form.Item>
@@ -1653,18 +1718,18 @@ export default function SuperAdminPortalPage() {
           </div>
         ) : schoolDetails ? (
           <div>
-            <Row gutter={16} style={{ marginBottom: 16 }}>
-              <Col span={8}>
+            <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+              <Col xs={24} sm={8}>
                 <Card size="small">
                   <Statistic title="Students" value={schoolDetails.stats?.students || 0} />
                 </Card>
               </Col>
-              <Col span={8}>
+              <Col xs={24} sm={8}>
                 <Card size="small">
                   <Statistic title="Teachers" value={schoolDetails.stats?.teachers || 0} />
                 </Card>
               </Col>
-              <Col span={8}>
+              <Col xs={24} sm={8}>
                 <Card size="small">
                   <Statistic title="Users (Sample 50)" value={schoolDetails.stats?.users || 0} />
                 </Card>

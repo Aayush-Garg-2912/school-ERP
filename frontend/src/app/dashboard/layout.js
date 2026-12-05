@@ -642,7 +642,7 @@ export default function DashboardLayout({ children }) {
         />
       </Sider>
 
-      <Layout>
+      <Layout style={{ minWidth: 0 }}>
         <Header
           style={{
             padding: "0 24px",
@@ -721,6 +721,7 @@ export default function DashboardLayout({ children }) {
           style={{
             margin: "24px",
             minHeight: 280,
+            minWidth: 0,
           }}
         >
           {isRouteBlockedByFeature ? (
